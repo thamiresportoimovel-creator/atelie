@@ -562,11 +562,18 @@ function cos_dataTexto(d) {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
+// "Hoje" sempre no fuso de São Paulo, qualquer que seja o fuso do aparelho.
+// O formato "en-CA" escreve a data como AAAA-MM-DD, igual ao banco.
+const cos_FORMATO_DIA_SP = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit"
+});
+function cos_hojeSP() { return cos_FORMATO_DIA_SP.format(new Date()); }
+// Diferença em dias entre duas datas AAAA-MM-DD (b − a)
+function cos_diasEntre(a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); }
+
 function cos_textoPrazo(prazo) {
   if (!prazo) return { texto: "sem prazo", urgente: false };
-  const [a, m, d] = prazo.split("-").map(Number);
-  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  const dias = Math.round((new Date(a, m - 1, d) - hoje) / 86400000);
+  const dias = cos_diasEntre(cos_hojeSP(), prazo);
   let texto;
   if (dias < 0) texto = `atrasado ${-dias} ${-dias === 1 ? "dia" : "dias"}`;
   else if (dias === 0) texto = "entrega hoje";
@@ -937,7 +944,7 @@ function cos_marcarEntregue(projetoId, recebeuResto) {
     const projeto = cos_projeto(projetoId);
     cos_comecarDesfazer();
     cos_lembrar("cos_projetos", [projeto]);
-    const campos = { situacao: "entregue", entregue_em: cos_dataTexto(new Date()) };
+    const campos = { situacao: "entregue", entregue_em: cos_hojeSP() };
     if (recebeuResto) campos.valor_recebido = projeto.valor_combinado;
     await cos_atualizar("cos_projetos", [projetoId], campos);
     cos_ir("inicio");
