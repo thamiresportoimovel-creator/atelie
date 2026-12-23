@@ -126,7 +126,7 @@ button, input, select { font: inherit; color: inherit; }
   padding-bottom: env(safe-area-inset-bottom);
 }
 .cos_barra button {
-  flex: 1; max-width: 213px;
+  flex: 1; max-width: 160px;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   border: 0; background: transparent; padding: 10px 0 12px;
   color: var(--cos_suave); font-size: 13px; cursor: pointer;
@@ -290,6 +290,54 @@ button, input, select { font: inherit; color: inherit; }
    8. ENTRAR, CARREGANDO E SALVANDO
    ========================================================= */
 body.cos_sem_barra .cos_barra { display: none; }
+
+/* Cronômetro */
+.cos_cronometro {
+  position: fixed; left: 0; right: 0; z-index: 6;
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  display: none; align-items: center; gap: 10px;
+  padding: 8px 12px; background: var(--cos_azul_forte); color: #fff;
+  border-top: 3px solid var(--cos_amarelo);
+}
+body.cos_com_crono .cos_cronometro { display: flex; }
+body.cos_com_crono .cos_tela { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+body.cos_com_crono .cos_aviso { bottom: calc(140px + env(safe-area-inset-bottom)); }
+.cos_cronometro.cos_crono_alerta { background: #7A2E0E; }
+.cos_crono_info {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start;
+  border: 0; background: none; color: #fff; text-align: left; cursor: pointer; padding: 0;
+}
+.cos_crono_relogio { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cos_amarelo); }
+.cos_crono_peca { font-size: 13px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cos_cronometro .cos_botao:not(.cos_botao_amarelo) { background: #fff; color: var(--cos_azul_forte); }
+.cos_crono_botao {
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
+  border: 1.5px solid var(--cos_azul); background: transparent; color: var(--cos_azul);
+  font-size: 14px; cursor: pointer;
+}
+.cos_crono_botao_ligado { background: var(--cos_amarelo); border-color: var(--cos_amarelo); color: var(--cos_texto_no_amarelo); }
+.cos_peca_ligada { box-shadow: inset 4px 0 0 var(--cos_amarelo); padding-left: 10px; }
+
+/* Pergunta "quanto tempo levou?" */
+.cos_fundo_pergunta {
+  position: fixed; inset: 0; z-index: 20; display: none;
+  background: rgba(5, 12, 30, .5); align-items: flex-end; justify-content: center;
+}
+.cos_fundo_pergunta.cos_visivel { display: flex; }
+.cos_folha {
+  width: 100%; max-width: 560px; background: var(--cos_cartao); color: var(--cos_texto);
+  border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  border-top: 5px solid var(--cos_amarelo);
+}
+.cos_folha_titulo { display: block; font-size: 17px; line-height: 1.35; }
+.cos_chips_tempo { margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.cos_chips_tempo .cos_chip { padding: 12px 6px; font-size: 16px; }
+.cos_folha_botoes { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 14px; }
+
+/* Médias e estimativas */
+.cos_media_linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--cos_borda); }
+.cos_media_linha:first-of-type { margin-top: 8px; }
+.cos_estimativa { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--cos_azul_claro); }
 body.cos_salvando { cursor: progress; }
 body.cos_salvando .cos_tela button { opacity: .7; }
 .cos_login { max-width: 400px; margin: 24px auto 0; }
@@ -314,8 +362,14 @@ body.cos_salvando .cos_tela button { opacity: .7; }
 <nav class="cos_barra">
   <button id="cos_nav_inicio" onclick="cos_ir('inicio')"><span class="cos_icone_barra">🏠</span>Início</button>
   <button id="cos_nav_novo" onclick="cos_ir('novo')"><span class="cos_icone_barra">➕</span>Novo</button>
+  <button id="cos_nav_medias" onclick="cos_ir('medias')"><span class="cos_icone_barra">⏱</span>Médias</button>
   <button id="cos_nav_tipos" onclick="cos_ir('tipos')"><span class="cos_icone_barra">🧵</span>Tipos</button>
 </nav>
+
+<!-- Barra do cronômetro (fica logo acima da navegação) -->
+<div class="cos_cronometro" id="cos_cronometro"></div>
+<!-- Pergunta "quanto tempo levou?" -->
+<div class="cos_fundo_pergunta" id="cos_pergunta" onclick="if(event.target===this)cos_fecharPergunta()"></div>
 
 <div class="cos_aviso" id="cos_aviso"><span id="cos_aviso_texto"></span><button id="cos_aviso_desfazer">Desfazer</button></div>
 
@@ -358,9 +412,9 @@ const cos_TIPOS_INICIAIS = ["Calçolu", "Calçolinho", "Blusa", "Pano de cabeça
    Cada mudança é gravada no armário e, depois que o armário
    confirma, a mesa é atualizada com a ficha que ele devolveu.
    ========================================================= */
-const cos_dados = { tipos: [], projetos: [], itens: [], pecas: [] };
+const cos_dados = { tipos: [], projetos: [], itens: [], pecas: [], registros: [] };
 // Qual lista da mesa corresponde a cada gaveta do armário
-const cos_LISTA_DA_TABELA = { cos_tipos_peca: "tipos", cos_projetos: "projetos", cos_itens: "itens", cos_pecas: "pecas" };
+const cos_LISTA_DA_TABELA = { cos_tipos_peca: "tipos", cos_projetos: "projetos", cos_itens: "itens", cos_pecas: "pecas", cos_registros_tempo: "registros" };
 
 // Espera a resposta do Supabase; se ele disser que deu erro, "lança" o erro
 async function cos_executar(consulta) {
@@ -370,13 +424,14 @@ async function cos_executar(consulta) {
 }
 
 async function cos_carregarTudo() {
-  const [tipos, projetos, itens, pecas] = await Promise.all([
+  const [tipos, projetos, itens, pecas, registros] = await Promise.all([
     cos_executar(cos_banco.from("cos_tipos_peca").select("*").order("id")),
     cos_executar(cos_banco.from("cos_projetos").select("*").order("id")),
     cos_executar(cos_banco.from("cos_itens").select("*").order("id")),
-    cos_executar(cos_banco.from("cos_pecas").select("*").order("id"))
+    cos_executar(cos_banco.from("cos_pecas").select("*").order("id")),
+    cos_executar(cos_banco.from("cos_registros_tempo").select("*").order("id"))
   ]);
-  Object.assign(cos_dados, { tipos, projetos, itens, pecas });
+  Object.assign(cos_dados, { tipos, projetos, itens, pecas, registros });
   if (tipos.length === 0) {
     await cos_inserir("cos_tipos_peca", cos_TIPOS_INICIAIS.map(nome => ({ nome })));
   }
@@ -537,6 +592,82 @@ function cos_esc(texto) {
 }
 
 /* =========================================================
+   3b. TEMPO: cronômetro, médias e estimativas
+   ========================================================= */
+const cos_ETAPAS = ["cortar", "costurar", "acabamento"];
+const cos_VERBO_ETAPA = { cortar: "cortar", costurar: "costurar", acabamento: "fazer o acabamento de" };
+const cos_LIMITE_ESQUECIDO = 240; // minutos: depois de 4h ligado, o app pergunta se você esqueceu
+
+// O cronômetro ligado é o registro com o "fim" vazio (só pode existir um)
+function cos_registroLigado() { return cos_dados.registros.find(r => !r.fim) || null; }
+function cos_minutosDesde(iso) { return Math.max(0, Math.round((Date.now() - cos_ms(iso)) / 60000)); }
+function cos_textoMinutos(m) {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), resto = m % 60;
+  return resto ? `${h}h${String(resto).padStart(2, "0")}` : `${h}h`;
+}
+function cos_relogio(iso) {
+  const s = Math.max(0, Math.floor((Date.now() - cos_ms(iso)) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), seg = s % 60;
+  const dois = n => String(n).padStart(2, "0");
+  return h ? `${h}:${dois(m)}:${dois(seg)}` : `${m}:${dois(seg)}`;
+}
+// Etiqueta que liga os registros criados juntos pelo "Cortar todos"
+function cos_novoLote() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c =>
+    (c ^ Math.random() * 16 >> c / 4).toString(16));
+}
+
+// Médias: primeiro soma o tempo de cada peça em cada etapa,
+// depois tira a média por tipo de peça e etapa.
+// Registros com 0 minutos (desfeitos ou de menos de 1 min) não contam.
+function cos_medias() {
+  const porPeca = {};
+  cos_dados.registros.filter(r => r.fim && r.minutos > 0).forEach(r => {
+    const chave = `${r.peca_id}|${r.etapa}`;
+    porPeca[chave] = (porPeca[chave] || 0) + r.minutos;
+  });
+  const somas = {};
+  Object.entries(porPeca).forEach(([chave, minutos]) => {
+    const [pecaId, etapa] = chave.split("|");
+    const peca = cos_peca(Number(pecaId));
+    if (!peca) return;
+    const tipoId = cos_item(peca.item_id).tipo_id;
+    somas[tipoId] = somas[tipoId] || {};
+    somas[tipoId][etapa] = somas[tipoId][etapa] || { total: 0, pecas: 0 };
+    somas[tipoId][etapa].total += minutos;
+    somas[tipoId][etapa].pecas += 1;
+  });
+  const medias = {};
+  Object.entries(somas).forEach(([tipoId, etapas]) => {
+    medias[tipoId] = {};
+    Object.entries(etapas).forEach(([etapa, v]) => {
+      medias[tipoId][etapa] = { media: Math.round(v.total / v.pecas), pecas: v.pecas };
+    });
+  });
+  return medias;
+}
+
+// Estimativa de trabalho: soma as médias das etapas que faltam em cada peça
+// pecas = [{ tipo_id, desde: "cortar" | "costurar" | "acabamento" }]
+function cos_estimar(pecas, medias = cos_medias()) {
+  let total = 0, completo = true, algum = false;
+  pecas.forEach(({ tipo_id, desde }) => {
+    cos_ETAPAS.slice(cos_ETAPAS.indexOf(desde)).forEach(etapa => {
+      const m = medias[tipo_id] && medias[tipo_id][etapa];
+      if (m) { total += m.media; algum = true; } else completo = false;
+    });
+  });
+  return { total, completo, algum };
+}
+function cos_textoEstimativa(est, depois = "") {
+  if (!est.algum) return "";
+  const arredondado = Math.max(10, Math.round(est.total / 10) * 10);
+  return `~${cos_textoMinutos(arredondado)}${depois}${est.completo ? "" : " (estimativa parcial)"}`;
+}
+
+/* =========================================================
    4. AÇÕES (o que acontece quando você toca nos botões)
    Toda ação passa por cos_acao, que:
    - não deixa um toque duplo salvar duas vezes;
@@ -566,15 +697,26 @@ function cos_comecarDesfazer() { cos_copiaDesfazer = []; }
 function cos_lembrar(tabela, linhas) {
   cos_copiaDesfazer.push({ tabela, linhas: linhas.map(l => ({ ...l })) });
 }
+// Registros de tempo novos não são apagados ao desfazer: ficam com 0 minutos
+// (o app não tem permissão de apagar, e 0 minutos não entra nas médias)
+function cos_lembrarAnular(registros) {
+  cos_copiaDesfazer.push({ anular: registros.map(r => ({ ...r })) });
+}
 function cos_desfazer() {
   const copia = cos_copiaDesfazer;
   cos_copiaDesfazer = [];
   cos_esconderAviso();
   if (!copia.length) return;
   cos_acao(async () => {
-    for (const { tabela, linhas } of copia) {
-      for (const { id, user_id, criado_em, ...campos } of linhas) {
-        await cos_atualizar(tabela, [id], campos);
+    for (const entrada of copia.slice().reverse()) {
+      if (entrada.anular) {
+        for (const r of entrada.anular) {
+          await cos_atualizar("cos_registros_tempo", [r.id], { fim: r.inicio, minutos: 0 });
+        }
+        continue;
+      }
+      for (const { id, user_id, criado_em, ...campos } of entrada.linhas) {
+        await cos_atualizar(entrada.tabela, [id], campos);
       }
     }
     cos_desenhar();
@@ -582,33 +724,192 @@ function cos_desfazer() {
   });
 }
 
+// ----- Cronômetro -----
+function cos_ligarCronometro(pecaId) {
+  cos_acao(async () => { await cos_iniciarCronometro(pecaId); cos_desenhar(); });
+}
+async function cos_iniciarCronometro(pecaId) {
+  const peca = cos_peca(pecaId);
+  if (!peca || peca.proximo_passo === "pronto") return;
+  const ligado = cos_registroLigado();
+  if (ligado && ligado.peca_id === pecaId && ligado.etapa === peca.proximo_passo) return; // já está ligado nela
+  if (ligado) await cos_pararRegistro(ligado); // guarda o tempo da peça anterior
+  await cos_inserir("cos_registros_tempo", [{
+    peca_id: pecaId, etapa: peca.proximo_passo, inicio: new Date().toISOString(), origem: "cronometro"
+  }]);
+}
+// Para um registro: com "minutos" informado (cronômetro esquecido), o fim é calculado a partir do início
+async function cos_pararRegistro(registro, minutos = null) {
+  const m = minutos ?? cos_minutosDesde(registro.inicio);
+  const fim = minutos == null ? new Date().toISOString() : new Date(cos_ms(registro.inicio) + m * 60000).toISOString();
+  const [salvo] = await cos_atualizar("cos_registros_tempo", [registro.id], { fim, minutos: m });
+  return salvo;
+}
+function cos_pararCronometro() {
+  cos_acao(async () => {
+    const ligado = cos_registroLigado();
+    if (!ligado) return;
+    cos_comecarDesfazer();
+    cos_lembrar("cos_registros_tempo", [ligado]);
+    const salvo = await cos_pararRegistro(ligado);
+    cos_desenhar();
+    const quanto = salvo.minutos ? cos_textoMinutos(salvo.minutos) : "menos de 1 min (não conta)";
+    cos_avisar(`Parado · ${quanto} em ${cos_nomePeca(cos_peca(salvo.peca_id))}`, true);
+  });
+}
+// Cronômetro esquecido: você diz quanto trabalhou de verdade (0 = manter o tempo todo)
+function cos_ajustarEsquecido() {
+  const ligado = cos_registroLigado();
+  if (!ligado) return;
+  const decorrido = cos_minutosDesde(ligado.inicio);
+  cos_perguntarTempo({
+    titulo: `O cronômetro está ligado há ${cos_textoMinutos(decorrido)}. Quanto tempo você trabalhou de verdade em ${cos_nomePeca(cos_peca(ligado.peca_id))}?`,
+    opcoes: [15, 30, 60, 90, 120, 180],
+    textoPular: `Foi tudo isso (${cos_textoMinutos(decorrido)})`,
+    aoEscolher: minutos => cos_acao(async () => {
+      const salvo = await cos_pararRegistro(ligado, minutos || null);
+      cos_desenhar();
+      cos_avisar(`Guardado · ${cos_textoMinutos(salvo.minutos)}`);
+    })
+  });
+}
+function cos_irParaLigado() {
+  const ligado = cos_registroLigado();
+  if (!ligado) return;
+  const peca = cos_peca(ligado.peca_id);
+  cos_ir("projeto", cos_projetoDaPeca(peca).id, peca.id);
+}
+// Botão "Continuar": liga o cronômetro na próxima peça e abre o projeto
+function cos_continuar(projetoId, pecaId) {
+  cos_acao(async () => {
+    await cos_iniciarCronometro(pecaId);
+    cos_ir("projeto", projetoId, pecaId);
+  });
+}
+
+// Tempo informado pelos botões rápidos: divide o total entre as peças
+async function cos_registrarRapido(pecaIds, etapa, minutosTotal, lote = null) {
+  const fim = new Date();
+  const parte = Math.max(1, Math.round(minutosTotal / pecaIds.length));
+  const inicio = new Date(fim.getTime() - parte * 60000).toISOString();
+  return cos_inserir("cos_registros_tempo", pecaIds.map(id => ({
+    peca_id: id, etapa, inicio, fim: fim.toISOString(), minutos: parte, origem: "rapido", lote
+  })));
+}
+
+// ----- Avançar uma peça -----
+// Com o cronômetro ligado nesta peça: para e guarda o tempo.
+// Sem cronômetro: pergunta "quanto tempo levou?" (dá para pular).
 function cos_avancar(pecaId) {
+  const peca = cos_peca(pecaId);
+  const ligado = cos_registroLigado();
+  if (ligado && ligado.peca_id === pecaId && ligado.etapa === peca.proximo_passo) {
+    cos_fazerAvanco(pecaId, { registroLigado: ligado });
+    return;
+  }
+  cos_perguntarTempo({
+    titulo: `Quanto tempo levou para ${cos_VERBO_ETAPA[peca.proximo_passo]} ${cos_nomePeca(peca)}?`,
+    aoEscolher: minutos => cos_fazerAvanco(pecaId, { minutos })
+  });
+}
+function cos_fazerAvanco(pecaId, { registroLigado = null, minutos = 0 }) {
   cos_acao(async () => {
     const peca = cos_peca(pecaId);
     const projeto = cos_projetoDaPeca(peca);
     cos_comecarDesfazer();
     cos_lembrar("cos_pecas", [peca]);
     cos_lembrar("cos_projetos", [projeto]);
+    let tempo = 0;
+    if (registroLigado) {
+      cos_lembrar("cos_registros_tempo", [registroLigado]);
+      tempo = (await cos_pararRegistro(registroLigado)).minutos;
+    } else if (minutos) {
+      cos_lembrarAnular(await cos_registrarRapido([pecaId], peca.proximo_passo, minutos));
+      tempo = minutos;
+    }
     const proximo = cos_PASSOS[cos_PASSOS.indexOf(peca.proximo_passo) + 1];
     const [nova] = await cos_atualizar("cos_pecas", [peca.id], { proximo_passo: proximo, atualizado_em: new Date().toISOString() });
     const ficouPronto = await cos_conferirProjeto(projeto.id);
     cos_desenhar();
-    cos_avisar(ficouPronto ? "Projeto pronto! 🎉" : `${cos_nomePeca(nova)}: ${cos_FEITO[nova.proximo_passo]}`, true);
+    const textoTempo = tempo ? ` · ${cos_textoMinutos(tempo)}` : "";
+    cos_avisar(ficouPronto ? `Projeto pronto! 🎉${textoTempo}` : `${cos_nomePeca(nova)}: ${cos_FEITO[nova.proximo_passo]}${textoTempo}`, true);
   });
 }
 
+// ----- Cortar todos -----
+// O tempo do corte em lote é dividido igualmente entre as peças.
 function cos_cortarTodos(itemId) {
+  const pecas = cos_pecasDoItem(itemId).filter(p => p.proximo_passo === "cortar");
+  if (!pecas.length) return;
+  const ligado = cos_registroLigado();
+  if (ligado && ligado.etapa === "cortar" && pecas.some(p => p.id === ligado.peca_id)) {
+    cos_fazerCorteEmLote(itemId, { registroLigado: ligado });
+    return;
+  }
+  const tipo = cos_tipo(cos_item(itemId).tipo_id);
+  cos_perguntarTempo({
+    titulo: `Quanto tempo levou para cortar as ${pecas.length} peças de ${tipo.nome}, no total?`,
+    opcoes: [30, 60, 90, 120, 180, 240],
+    aoEscolher: minutos => cos_fazerCorteEmLote(itemId, { minutos })
+  });
+}
+function cos_fazerCorteEmLote(itemId, { registroLigado = null, minutos = 0 }) {
   cos_acao(async () => {
     const pecas = cos_pecasDoItem(itemId).filter(p => p.proximo_passo === "cortar");
     if (!pecas.length) return;
     cos_comecarDesfazer();
     cos_lembrar("cos_pecas", pecas);
+    const lote = cos_novoLote();
+    let total = 0;
+    if (registroLigado) {
+      total = cos_minutosDesde(registroLigado.inicio);
+      const parte = Math.max(1, Math.round(total / pecas.length));
+      const agora = new Date().toISOString();
+      cos_lembrar("cos_registros_tempo", [registroLigado]);
+      await cos_atualizar("cos_registros_tempo", [registroLigado.id], { fim: agora, minutos: parte, lote });
+      const outras = pecas.filter(p => p.id !== registroLigado.peca_id);
+      if (outras.length) {
+        cos_lembrarAnular(await cos_inserir("cos_registros_tempo", outras.map(p => ({
+          peca_id: p.id, etapa: "cortar", inicio: registroLigado.inicio, fim: agora,
+          minutos: parte, origem: "cronometro", lote
+        }))));
+      }
+    } else if (minutos) {
+      total = minutos;
+      cos_lembrarAnular(await cos_registrarRapido(pecas.map(p => p.id), "cortar", minutos, lote));
+    }
     await cos_atualizar("cos_pecas", pecas.map(p => p.id), { proximo_passo: "costurar", atualizado_em: new Date().toISOString() });
     const tipo = cos_tipo(cos_item(itemId).tipo_id);
     cos_desenhar();
-    cos_avisar(`${tipo.nome}: ${pecas.length} peças cortadas`, true);
+    cos_avisar(`${tipo.nome}: ${pecas.length} peças cortadas${total ? ` · ${cos_textoMinutos(total)}` : ""}`, true);
   });
 }
+
+// ----- Pergunta "quanto tempo levou?" (folha que sobe de baixo) -----
+let cos_pergunta = null; // { titulo, opcoes, textoPular, aoEscolher }
+function cos_perguntarTempo(pergunta) { cos_pergunta = pergunta; cos_desenharPergunta(); }
+function cos_desenharPergunta() {
+  const lugar = document.getElementById("cos_pergunta");
+  if (!cos_pergunta) { lugar.classList.remove("cos_visivel"); lugar.innerHTML = ""; return; }
+  const opcoes = cos_pergunta.opcoes || [15, 30, 45, 60, 90, 120];
+  lugar.innerHTML = `
+    <div class="cos_folha" role="dialog">
+      <strong class="cos_folha_titulo">${cos_esc(cos_pergunta.titulo)}</strong>
+      <div class="cos_chips cos_chips_tempo">${opcoes.map(m =>
+        `<button class="cos_chip" onclick="cos_responderTempo(${m})">${cos_textoMinutos(m)}</button>`).join("")}</div>
+      <div class="cos_folha_botoes">
+        <button class="cos_botao cos_botao_contorno" onclick="cos_responderTempo(0)">${cos_esc(cos_pergunta.textoPular || "Pular (sem tempo)")}</button>
+        <button class="cos_botao cos_botao_contorno" onclick="cos_fecharPergunta()">Cancelar</button>
+      </div>
+    </div>`;
+  lugar.classList.add("cos_visivel");
+}
+function cos_responderTempo(minutos) {
+  const pergunta = cos_pergunta;
+  cos_fecharPergunta();
+  if (pergunta) pergunta.aoEscolher(minutos);
+}
+function cos_fecharPergunta() { cos_pergunta = null; cos_desenharPergunta(); }
 
 // Se todas as peças estão prontas, o projeto vira "pronto" sozinho
 async function cos_conferirProjeto(projetoId) {
@@ -704,12 +1005,13 @@ const cos_TELAS_SEM_BARRA = ["login", "carregando", "erro"];
 function cos_desenhar() {
   const telas = {
     login: cos_telaLogin, carregando: cos_telaCarregando, erro: cos_telaErro,
-    inicio: cos_telaInicio, projeto: cos_telaProjeto, novo: cos_telaNovo, tipos: cos_telaTipos
+    inicio: cos_telaInicio, projeto: cos_telaProjeto, novo: cos_telaNovo, tipos: cos_telaTipos, medias: cos_telaMedias
   };
   document.body.classList.toggle("cos_sem_barra", cos_TELAS_SEM_BARRA.includes(cos_estado.tela));
   document.getElementById("cos_tela").innerHTML = telas[cos_estado.tela]();
   const ativa = cos_estado.tela === "projeto" ? "inicio" : cos_estado.tela;
-  ["inicio", "novo", "tipos"].forEach(t =>
+  cos_desenharCronometro();
+  ["inicio", "novo", "medias", "tipos"].forEach(t =>
     document.getElementById("cos_nav_" + t).classList.toggle("cos_ativo", t === ativa));
   if (cos_estado.tela === "novo") { cos_desenharItensNovo(); cos_desenharRecebidoNovo(); }
   if (cos_estado.destacarPeca) {
@@ -718,6 +1020,36 @@ function cos_desenhar() {
     cos_estado.destacarPeca = null;
   }
 }
+
+// Barra do cronômetro: aparece em qualquer tela enquanto ele está ligado
+function cos_desenharCronometro() {
+  const barra = document.getElementById("cos_cronometro");
+  const ligado = cos_TELAS_SEM_BARRA.includes(cos_estado.tela) ? null : cos_registroLigado();
+  document.body.classList.toggle("cos_com_crono", !!ligado);
+  if (!ligado) { barra.innerHTML = ""; barra.dataset.esquecido = ""; return; }
+  const peca = cos_peca(ligado.peca_id);
+  const esquecido = cos_minutosDesde(ligado.inicio) >= cos_LIMITE_ESQUECIDO;
+  barra.dataset.esquecido = esquecido ? "sim" : "";
+  barra.classList.toggle("cos_crono_alerta", esquecido);
+  barra.innerHTML = `
+    <button class="cos_crono_info" onclick="cos_irParaLigado()">
+      <span class="cos_crono_relogio" id="cos_crono_relogio">⏱ ${cos_relogio(ligado.inicio)}</span>
+      <span class="cos_crono_peca">${peca ? cos_esc(cos_nomePeca(peca)) : ""} · ${cos_NOME_PASSO[ligado.etapa]}${esquecido ? " · esqueceu ligado?" : ""}</span>
+    </button>
+    ${esquecido
+      ? `<button class="cos_botao cos_botao_amarelo cos_botao_pequeno" onclick="cos_ajustarEsquecido()">Ajustar</button>`
+      : `<button class="cos_botao cos_botao_pequeno" onclick="cos_pararCronometro()">⏹ Parar</button>`}`;
+}
+// A cada segundo, só o relógio muda (a tela não é redesenhada)
+setInterval(() => {
+  const ligado = cos_registroLigado();
+  const relogio = document.getElementById("cos_crono_relogio");
+  if (!ligado || !relogio) return;
+  relogio.textContent = `⏱ ${cos_relogio(ligado.inicio)}`;
+  const barra = document.getElementById("cos_cronometro");
+  const esquecido = cos_minutosDesde(ligado.inicio) >= cos_LIMITE_ESQUECIDO;
+  if (esquecido !== (barra.dataset.esquecido === "sim")) cos_desenharCronometro();
+}, 1000);
 
 /* =========================================================
    6. ENTRAR E SAIR
@@ -763,7 +1095,8 @@ async function cos_sair() {
   try { await cos_banco.auth.signOut(); } catch (e) { /* mesmo com erro, segue limpando */ }
   // Joga fora o "crachá" guardado neste navegador (as chaves do Supabase começam com "sb-")
   try { Object.keys(localStorage).filter(k => k.startsWith("sb-")).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sem memória */ }
-  Object.assign(cos_dados, { tipos: [], projetos: [], itens: [], pecas: [] });
+  Object.assign(cos_dados, { tipos: [], projetos: [], itens: [], pecas: [], registros: [] });
+  cos_pergunta = null; cos_desenharPergunta();
   cos_ir("login");
 }
 
@@ -834,6 +1167,18 @@ function cos_telaInicio() {
 }
 
 function cos_cartaoOndeParei(ativos) {
+  const ligado = cos_registroLigado();
+  if (ligado && cos_peca(ligado.peca_id)) {
+    const peca = cos_peca(ligado.peca_id);
+    const projeto = cos_projetoDaPeca(peca);
+    return `
+    <section class="cos_onde_parei">
+      <div class="cos_rotulo">Trabalhando agora · cronômetro ligado</div>
+      <div class="cos_proximo">${cos_esc(cos_textoProximo(peca))}</div>
+      <div class="cos_projeto_nome">${cos_esc(projeto.cliente)} · ${cos_etiquetaEnergia(cos_energia(peca))}</div>
+      <button class="cos_botao cos_botao_amarelo cos_botao_largo" onclick="cos_irParaLigado()">Abrir a peça</button>
+    </section>`;
+  }
   if (!ativos.length) return "";
   const ultima = cos_ondeParei();
   // O próximo passo vem do projeto onde você parou; se não houver, do mais urgente
@@ -851,7 +1196,8 @@ function cos_cartaoOndeParei(ativos) {
       <div class="cos_rotulo">Próximo passo</div>
       <div class="cos_proximo">${cos_esc(cos_textoProximo(proxima))}</div>
       <div class="cos_projeto_nome">${cos_esc(projeto.cliente)} · ${cos_etiquetaEnergia(cos_energia(proxima))}</div>
-      <button class="cos_botao cos_botao_amarelo cos_botao_largo" onclick="cos_ir('projeto', ${projeto.id}, ${proxima.id})">▶ Continuar</button>
+      <div class="cos_ultimo" style="margin:-6px 0 12px; font-size:13px">O Continuar já liga o cronômetro.</div>
+      <button class="cos_botao cos_botao_amarelo cos_botao_largo" onclick="cos_continuar(${projeto.id}, ${proxima.id})">▶ Continuar</button>
     </section>`;
 }
 
@@ -890,7 +1236,12 @@ function cos_telaProjeto() {
         <span class="cos_situacao cos_situacao_${projeto.situacao}">${nomesSituacao[projeto.situacao]}</span></div>
       <div class="cos_suave">Prazo: ${projeto.prazo ? cos_dataCurta(projeto.prazo) + " · " : ""}<span class="${prazo.urgente && projeto.situacao !== "entregue" ? "cos_urgente" : ""}">${prazo.texto}</span></div>
       ${projeto.observacoes ? `<div class="cos_suave">${cos_esc(projeto.observacoes)}</div>` : ""}
-      <div class="cos_suave" style="margin-top:8px">${cos_textoProntas(prontas, total)}</div>
+      <div class="cos_suave" style="margin-top:8px">${cos_textoProntas(prontas, total)}${(() => {
+        const est = cos_textoEstimativa(cos_estimar(cos_pecasDoProjeto(projeto.id)
+          .filter(p => p.proximo_passo !== "pronto")
+          .map(p => ({ tipo_id: cos_item(p.item_id).tipo_id, desde: p.proximo_passo }))), " de trabalho");
+        return est ? ` · falta ${est}` : "";
+      })()}</div>
       <div class="cos_barra_progresso ${prontas === total && total ? "cos_completo" : ""}"><div style="width:${pct}%"></div></div>
       ${proxima ? `<div class="cos_proximo_box"><div class="cos_suave">Próximo passo</div>
         <strong>${cos_esc(cos_textoProximo(proxima))}</strong> ${cos_etiquetaEnergia(cos_energia(proxima))}</div>` : ""}
@@ -969,8 +1320,14 @@ function cos_linhaPeca(peca) {
     ? `<span class="cos_pronto_ok">✓ Pronta</span>`
     : `<button class="cos_botao cos_botao_pequeno" onclick="cos_avancar(${peca.id})">${cos_BOTAO_PASSO[peca.proximo_passo]} →</button>`;
   const obsAberta = cos_estado.obsAberta === peca.id;
+  const ligado = cos_registroLigado();
+  const ligadaAqui = ligado && ligado.peca_id === peca.id && ligado.etapa === peca.proximo_passo;
+  const botaoCrono = peca.proximo_passo === "pronto" ? ""
+    : ligadaAqui
+      ? `<button class="cos_crono_botao cos_crono_botao_ligado" title="Parar cronômetro" onclick="cos_pararCronometro()">⏹</button>`
+      : `<button class="cos_crono_botao" title="Ligar cronômetro" onclick="cos_ligarCronometro(${peca.id})">▶</button>`;
   return `
-    <div class="cos_peca" id="cos_peca_${peca.id}">
+    <div class="cos_peca ${ligadaAqui ? "cos_peca_ligada" : ""}" id="cos_peca_${peca.id}">
       <div class="cos_peca_info">
         <div class="cos_peca_nome">${cos_esc(cos_nomePeca(peca))}</div>
         <div class="cos_bolinhas" title="cortar · costurar · acabamento">${bolinhas}</div>
@@ -980,6 +1337,7 @@ function cos_linhaPeca(peca) {
             onblur="cos_estado.obsAberta=null; cos_salvarObservacao(${peca.id}, this.value)">` : ""}
       </div>
       <button class="cos_obs_botao" title="Observação" onclick="cos_abrirObs(${peca.id})">📝</button>
+      ${botaoCrono}
       ${acao}
     </div>`;
 }
@@ -1022,6 +1380,8 @@ function cos_desenharItensNovo() {
   const lugar = document.getElementById("cos_novo_itens");
   if (!lugar) return;
   if (!cos_rascunho.itens.length) { lugar.innerHTML = `<div class="cos_suave">Nenhuma peça ainda.</div>`; return; }
+  const est = cos_textoEstimativa(cos_estimar(cos_rascunho.itens.flatMap(it =>
+    Array.from({ length: it.quantidade }, () => ({ tipo_id: it.tipo_id, desde: "cortar" })))));
   lugar.innerHTML = cos_rascunho.itens.map((it, i) => `
     <div class="cos_linha_item">
       <span class="cos_nome_item">${cos_esc(cos_tipo(it.tipo_id).nome)}</span>
@@ -1031,7 +1391,9 @@ function cos_desenharItensNovo() {
         <button onclick="cos_mudarQtdNovo(${i}, 1)" aria-label="mais">+</button>
       </div>
       <button class="cos_remover" onclick="cos_removerNovo(${i})" aria-label="remover">✕</button>
-    </div>`).join("");
+    </div>`).join("") + (est
+      ? `<div class="cos_estimativa">⏱ Tempo de trabalho estimado: <strong>${est}</strong></div>`
+      : `<div class="cos_suave" style="margin-top:8px">O tempo estimado aparece aqui quando houver médias registradas.</div>`);
 }
 function cos_adicionarTipoNovo(tipoId) {
   const existente = cos_rascunho.itens.find(it => it.tipo_id === tipoId);
@@ -1089,6 +1451,35 @@ function cos_salvarNovo() {
     cos_ir("projeto", projeto.id);
     cos_avisar(`Projeto ${cliente} criado`);
   });
+}
+
+// ----- Médias -----
+function cos_telaMedias() {
+  const medias = cos_medias();
+  const tipos = cos_dados.tipos.filter(t => medias[t.id]);
+  const totalGeral = cos_dados.registros.filter(r => r.fim && r.minutos > 0).reduce((s, r) => s + r.minutos, 0);
+  let html = `<h2 style="margin:4px 0 6px">Médias de tempo</h2>
+    <p class="cos_suave" style="margin:0 0 14px">Quanto cada peça leva, em média, em cada etapa. Use para dar prazos realistas.</p>`;
+  if (!tipos.length) {
+    return html + `<div class="cos_cartao cos_vazio">Ainda não há tempos registrados.<br>
+      Use o <strong>▶</strong> nas peças ou responda <strong>"quanto tempo levou?"</strong> ao avançar.</div>`;
+  }
+  html += tipos.map(tipo => {
+    const m = medias[tipo.id];
+    const est = cos_estimar([{ tipo_id: tipo.id, desde: "cortar" }], medias);
+    const linhas = cos_ETAPAS.map(etapa => `
+      <div class="cos_media_linha">
+        <span>${cos_NOME_PASSO[etapa]} ${cos_etiquetaEnergia(tipo["energia_" + etapa] || cos_ENERGIA_PADRAO[etapa])}</span>
+        <span>${m[etapa] ? `<strong>${cos_textoMinutos(m[etapa].media)}</strong> <span class="cos_suave">(${m[etapa].pecas} ${m[etapa].pecas === 1 ? "peça" : "peças"})</span>` : `<span class="cos_suave">sem dados</span>`}</span>
+      </div>`).join("");
+    return `<section class="cos_cartao">
+      <div class="cos_linha_projeto"><strong>${cos_esc(tipo.nome)}</strong>
+        <span class="cos_suave">${est.completo ? "uma peça: " : "até agora: "}<strong>${cos_textoMinutos(est.total)}</strong></span></div>
+      ${linhas}
+    </section>`;
+  }).join("");
+  html += `<p class="cos_suave" style="text-align:center">Tempo registrado no total: ${cos_textoMinutos(totalGeral)}</p>`;
+  return html;
 }
 
 // ----- Tipos de peça -----
