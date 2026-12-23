@@ -760,7 +760,9 @@ async function cos_entrar() {
 }
 
 async function cos_sair() {
-  await cos_banco.auth.signOut();
+  try { await cos_banco.auth.signOut(); } catch (e) { /* mesmo com erro, segue limpando */ }
+  // Joga fora o "crachá" guardado neste navegador (as chaves do Supabase começam com "sb-")
+  try { Object.keys(localStorage).filter(k => k.startsWith("sb-")).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sem memória */ }
   Object.assign(cos_dados, { tipos: [], projetos: [], itens: [], pecas: [] });
   cos_ir("login");
 }
@@ -773,6 +775,13 @@ async function cos_iniciarSessao() {
     cos_ir("inicio");
   } catch (erro) {
     console.error("[cos] carregar:", erro);
+    // Crachá vencido ou de uma usuária que não existe mais: sai e pede para entrar de novo
+    const crachaVencido = erro && (erro.code === "23503" || /jwt|token|not found/i.test(erro.message || ""));
+    if (crachaVencido) {
+      cos_estado.mensagem = "Sua sessão venceu. Entre de novo.";
+      await cos_sair();
+      return;
+    }
     cos_ir("erro");
   }
 }
@@ -784,7 +793,10 @@ function cos_telaErro() {
   const motivo = navigator.onLine ? "Não consegui buscar seus dados." : "Sem internet.";
   return `<div class="cos_vazio" style="padding-top:60px">
       <p><strong>${motivo}</strong></p>
-      <button class="cos_botao" onclick="cos_comecar()">Tentar de novo</button>
+      <div style="display:grid; gap:10px; max-width:280px; margin:0 auto">
+        <button class="cos_botao" onclick="cos_comecar()">Tentar de novo</button>
+        <button class="cos_botao cos_botao_contorno" onclick="cos_sair()">Sair e entrar de novo</button>
+      </div>
     </div>`;
 }
 
