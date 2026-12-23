@@ -285,6 +285,17 @@ button, input, select { font: inherit; color: inherit; }
 .cos_aviso.cos_visivel { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
 .cos_aviso span { flex: 1; }
 .cos_aviso button { border: 0; background: none; color: var(--cos_amarelo); font-weight: 700; cursor: pointer; padding: 4px; }
+
+/* =========================================================
+   8. ENTRAR, CARREGANDO E SALVANDO
+   ========================================================= */
+body.cos_sem_barra .cos_barra { display: none; }
+body.cos_salvando { cursor: progress; }
+body.cos_salvando .cos_tela button { opacity: .7; }
+.cos_login { max-width: 400px; margin: 24px auto 0; }
+.cos_login h2 { text-align: center; margin: 12px 0 16px; }
+.cos_login_icone { display: block; width: 72px; height: 72px; border-radius: 18px; margin: 0 auto; }
+.cos_login_erro { color: var(--cos_pesada); font-weight: 600; margin: 10px 0 0; min-height: 1.4em; }
 </style>
 </head>
 <body>
@@ -308,8 +319,21 @@ button, input, select { font: inherit; color: inherit; }
 
 <div class="cos_aviso" id="cos_aviso"><span id="cos_aviso_texto"></span><button id="cos_aviso_desfazer">Desfazer</button></div>
 
+<!-- Biblioteca oficial do Supabase: a "ponte" entre o app e o banco -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 "use strict";
+
+/* =========================================================
+   0. LIGAÇÃO COM O SUPABASE (o "armário")
+   Estes dois valores são PÚBLICOS: podem ficar aqui.
+   Quem protege os dados são as regras de segurança (RLS).
+   A chave secreta (secret / service_role) NUNCA vem para cá.
+   ========================================================= */
+const cos_SUPABASE_URL = "https://tvkpgfmpfkwhnfvofusd.supabase.co";
+const cos_SUPABASE_CHAVE = "sb_publishable_hhJlrHpNXVbSAopHQ4oAQQ_gpbEJLQM";
+let cos_banco = null; // a "ponte" com o Supabase, criada ao começar
 
 /* =========================================================
    1. REGRAS FIXAS
@@ -324,101 +348,60 @@ const cos_FEITO = { costurar: "corte feito", acabamento: "costura feita", pronto
 // Energia padrão de cada etapa (vale quando o tipo de peça não diz outra coisa)
 const cos_ENERGIA_PADRAO = { cortar: "pesada", costurar: "media", acabamento: "leve" };
 const cos_NOME_ENERGIA = { leve: "leve", media: "média", pesada: "pesada" };
+// Tipos cadastrados sozinhos no seu primeiro login
+const cos_TIPOS_INICIAIS = ["Calçolu", "Calçolinho", "Blusa", "Pano de cabeça", "Pano da costa"];
 
 /* =========================================================
-   2. DADOS (DE MENTIRA, POR ENQUANTO)
-   Este objeto imita as gavetas do Supabase: cada lista é uma
-   tabela, e cada objeto dentro dela é uma ficha.
-   Quando o Supabase estiver pronto, só esta parte muda.
+   2. DADOS
+   Ao entrar, o app traz as fichas do armário (Supabase) para
+   a "mesa" (cos_dados). As telas leem da mesa, que é rápido.
+   Cada mudança é gravada no armário e, depois que o armário
+   confirma, a mesa é atualizada com a ficha que ele devolveu.
    ========================================================= */
 const cos_dados = { tipos: [], projetos: [], itens: [], pecas: [] };
-let cos_ultimoId = 0;
-function cos_novoId() { cos_ultimoId += 1; return cos_ultimoId; }
+// Qual lista da mesa corresponde a cada gaveta do armário
+const cos_LISTA_DA_TABELA = { cos_tipos_peca: "tipos", cos_projetos: "projetos", cos_itens: "itens", cos_pecas: "pecas" };
 
-function cos_agora() { return new Date().toISOString(); }
-function cos_horasAtras(h) { return new Date(Date.now() - h * 3600000).toISOString(); }
-function cos_dataTexto(d) {
-  const mes = String(d.getMonth() + 1).padStart(2, "0");
-  const dia = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mes}-${dia}`;
-}
-function cos_diasAPartirDeHoje(n) { const d = new Date(); d.setDate(d.getDate() + n); return cos_dataTexto(d); }
-
-function cos_criarTipo(nome, energias = {}) {
-  const tipo = {
-    id: cos_novoId(), nome,
-    energia_cortar: energias.cortar || null,
-    energia_costurar: energias.costurar || null,
-    energia_acabamento: energias.acabamento || null,
-    ativo: true, criado_em: cos_agora()
-  };
-  cos_dados.tipos.push(tipo);
-  return tipo;
+// Espera a resposta do Supabase; se ele disser que deu erro, "lança" o erro
+async function cos_executar(consulta) {
+  const { data, error } = await consulta;
+  if (error) throw error;
+  return data;
 }
 
-// O nome da cliente também é o nome do projeto
-function cos_criarProjeto({ cliente, prazo, valor_combinado, valor_recebido, observacoes }) {
-  const projeto = {
-    id: cos_novoId(), cliente,
-    prazo: prazo || null, situacao: "em_andamento", entregue_em: null,
-    valor_combinado: valor_combinado ?? null, valor_recebido: valor_recebido || 0,
-    observacoes: observacoes || "", criado_em: cos_agora()
-  };
-  cos_dados.projetos.push(projeto);
-  return projeto;
-}
-
-// Cria a linha da encomenda E as peças (Calçolu 1, 2, 3...)
-function cos_criarItem(projeto_id, tipo_id, quantidade, observacao = "") {
-  const ordem = cos_dados.itens.filter(i => i.projeto_id === projeto_id).length + 1;
-  const item = { id: cos_novoId(), projeto_id, tipo_id, quantidade, observacao, ordem, criado_em: cos_agora() };
-  cos_dados.itens.push(item);
-  for (let numero = 1; numero <= quantidade; numero++) {
-    const criado = cos_agora();
-    cos_dados.pecas.push({
-      id: cos_novoId(), item_id: item.id, numero,
-      proximo_passo: "cortar", observacao: "", criado_em: criado, atualizado_em: criado
-    });
+async function cos_carregarTudo() {
+  const [tipos, projetos, itens, pecas] = await Promise.all([
+    cos_executar(cos_banco.from("cos_tipos_peca").select("*").order("id")),
+    cos_executar(cos_banco.from("cos_projetos").select("*").order("id")),
+    cos_executar(cos_banco.from("cos_itens").select("*").order("id")),
+    cos_executar(cos_banco.from("cos_pecas").select("*").order("id"))
+  ]);
+  Object.assign(cos_dados, { tipos, projetos, itens, pecas });
+  if (tipos.length === 0) {
+    await cos_inserir("cos_tipos_peca", cos_TIPOS_INICIAIS.map(nome => ({ nome })));
   }
-  return item;
 }
 
-// Só para o exemplo: coloca cada peça de um item numa etapa
-function cos_exemploPassos(item, passos, horasAtras) {
-  cos_pecasDoItem(item.id).forEach((peca, i) => {
-    peca.criado_em = cos_horasAtras(72);
-    peca.proximo_passo = passos[i];
-    peca.atualizado_em = horasAtras[i] ? cos_horasAtras(horasAtras[i]) : peca.criado_em;
+// Grava fichas novas e coloca na mesa as fichas que o armário devolveu
+async function cos_inserir(tabela, linhas) {
+  const novas = await cos_executar(cos_banco.from(tabela).insert(linhas).select());
+  cos_dados[cos_LISTA_DA_TABELA[tabela]].push(...novas);
+  return novas;
+}
+
+// Muda campos de uma ou mais fichas (pelo id) e atualiza a mesa
+async function cos_atualizar(tabela, ids, campos) {
+  const linhas = await cos_executar(cos_banco.from(tabela).update(campos).in("id", ids).select());
+  const lista = cos_dados[cos_LISTA_DA_TABELA[tabela]];
+  linhas.forEach(nova => {
+    const i = lista.findIndex(l => l.id === nova.id);
+    if (i >= 0) lista[i] = nova; else lista.push(nova);
   });
-}
-
-function cos_carregarExemplo() {
-  const calcolu = cos_criarTipo("Calçolu");
-  const calcolinho = cos_criarTipo("Calçolinho");
-  const blusa = cos_criarTipo("Blusa");
-  const panoCabeca = cos_criarTipo("Pano de cabeça", { cortar: "leve" });
-  const panoCosta = cos_criarTipo("Pano da costa");
-
-  const samuel = cos_criarProjeto({ cliente: "Samuel", prazo: cos_diasAPartirDeHoje(6), valor_combinado: 900, valor_recebido: 450 });
-  cos_exemploPassos(cos_criarItem(samuel.id, calcolu.id, 3), ["pronto", "costurar", "costurar"], [2, 26, 26]);
-  cos_exemploPassos(cos_criarItem(samuel.id, calcolinho.id, 3), ["cortar", "cortar", "cortar"], []);
-  cos_exemploPassos(cos_criarItem(samuel.id, blusa.id, 2), ["cortar", "cortar"], []);
-  cos_exemploPassos(cos_criarItem(samuel.id, panoCabeca.id, 1), ["pronto"], [28]);
-  cos_exemploPassos(cos_criarItem(samuel.id, panoCosta.id, 1), ["acabamento"], [27]);
-
-  const marina = cos_criarProjeto({ cliente: "Marina", prazo: cos_diasAPartirDeHoje(15), valor_combinado: 400 });
-  cos_exemploPassos(cos_criarItem(marina.id, blusa.id, 2), ["cortar", "cortar"], []);
-  cos_exemploPassos(cos_criarItem(marina.id, panoCabeca.id, 2), ["cortar", "cortar"], []);
-
-  const julia = cos_criarProjeto({ cliente: "Júlia", prazo: cos_diasAPartirDeHoje(2), valor_combinado: 250, valor_recebido: 100 });
-  cos_exemploPassos(cos_criarItem(julia.id, panoCosta.id, 1), ["pronto"], [5]);
-  julia.situacao = "pronto";
+  return linhas;
 }
 
 /* =========================================================
    3. PERGUNTAS AOS DADOS
-   Funções pequenas que respondem perguntas como
-   "quais peças tem este projeto?" ou "qual o próximo passo?"
    ========================================================= */
 function cos_tipo(id) { return cos_dados.tipos.find(t => t.id === id); }
 function cos_projeto(id) { return cos_dados.projetos.find(p => p.id === id); }
@@ -426,7 +409,7 @@ function cos_item(id) { return cos_dados.itens.find(i => i.id === id); }
 function cos_peca(id) { return cos_dados.pecas.find(p => p.id === id); }
 
 function cos_itensDoProjeto(projetoId) {
-  return cos_dados.itens.filter(i => i.projeto_id === projetoId).sort((a, b) => a.ordem - b.ordem);
+  return cos_dados.itens.filter(i => i.projeto_id === projetoId).sort((a, b) => a.ordem - b.ordem || a.id - b.id);
 }
 function cos_pecasDoItem(itemId) {
   return cos_dados.pecas.filter(p => p.item_id === itemId).sort((a, b) => a.numero - b.numero);
@@ -448,9 +431,12 @@ function cos_energia(peca) {
   return tipo["energia_" + passo] || cos_ENERGIA_PADRAO[passo];
 }
 
-function cos_foiMexida(peca) { return peca.atualizado_em !== peca.criado_em; }
+// Datas viram números (milissegundos) para comparar com segurança
+function cos_ms(iso) { return new Date(iso).getTime(); }
+function cos_foiMexida(peca) { return cos_ms(peca.atualizado_em) > cos_ms(peca.criado_em); }
+function cos_maisRecentePrimeiro(a, b) { return cos_ms(b.atualizado_em) - cos_ms(a.atualizado_em); }
 
-// Próxima peça de um projeto:
+// Próxima peça de um projeto (a mesma regra da janela cos_resumo):
 // 1º continua o mesmo grupo em que você mexeu por último;
 // 2º termina o que já começou (acabamento antes de costurar, costurar antes de cortar);
 // 3º segue a ordem da lista.
@@ -458,7 +444,7 @@ function cos_proximaPeca(projetoId) {
   const pecas = cos_pecasDoProjeto(projetoId);
   const faltando = pecas.filter(p => p.proximo_passo !== "pronto");
   if (faltando.length === 0) return null;
-  const mexidas = pecas.filter(cos_foiMexida).sort((a, b) => b.atualizado_em.localeCompare(a.atualizado_em));
+  const mexidas = pecas.filter(cos_foiMexida).sort(cos_maisRecentePrimeiro);
   const itemRecente = mexidas.length ? mexidas[0].item_id : null;
   const prioridade = { acabamento: 0, costurar: 1, cortar: 2 };
   const ordemItem = id => cos_item(id).ordem;
@@ -488,7 +474,7 @@ function cos_ondeParei() {
   const candidatas = cos_dados.pecas
     .filter(cos_foiMexida)
     .filter(p => cos_projetoDaPeca(p).situacao !== "entregue")
-    .sort((a, b) => b.atualizado_em.localeCompare(a.atualizado_em));
+    .sort(cos_maisRecentePrimeiro);
   return candidatas[0] || null;
 }
 
@@ -499,7 +485,7 @@ function cos_progresso(projetoId) {
 
 // Dinheiro: mostra "R$ 1.200,50" e entende "1200,50", "1.200,50" ou "1200.50"
 const cos_formatoReal = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-function cos_real(valor) { return cos_formatoReal.format(valor || 0); }
+function cos_real(valor) { return cos_formatoReal.format(Number(valor) || 0); }
 function cos_lerValor(texto) {
   let t = String(texto || "").replace(/[R$\s]/g, "");
   if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
@@ -508,11 +494,17 @@ function cos_lerValor(texto) {
 }
 function cos_faltaReceber(projeto) {
   if (projeto.valor_combinado == null) return 0;
-  return Math.max(0, Math.round((projeto.valor_combinado - (projeto.valor_recebido || 0)) * 100) / 100);
+  return Math.max(0, Math.round((Number(projeto.valor_combinado) - (Number(projeto.valor_recebido) || 0)) * 100) / 100);
 }
 
 function cos_textoProntas(prontas, total) {
   return `${prontas} de ${total} ${total === 1 ? "peça pronta" : "peças prontas"}`;
+}
+
+function cos_dataTexto(d) {
+  const mes = String(d.getMonth() + 1).padStart(2, "0");
+  const dia = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
 function cos_textoPrazo(prazo) {
@@ -527,10 +519,10 @@ function cos_textoPrazo(prazo) {
   else texto = `faltam ${dias} dias`;
   return { texto, urgente: dias <= 3 };
 }
-function cos_dataCurta(prazo) { if (!prazo) return ""; const [, m, d] = prazo.split("-"); return `${d}/${m}`; }
+function cos_dataCurta(data) { if (!data) return ""; const [, m, d] = data.split("-"); return `${d}/${m}`; }
 
 function cos_haQuanto(iso) {
-  const minutos = Math.round((Date.now() - new Date(iso)) / 60000);
+  const minutos = Math.round((Date.now() - cos_ms(iso)) / 60000);
   if (minutos < 1) return "agora há pouco";
   if (minutos < 60) return `há ${minutos} min`;
   const horas = Math.round(minutos / 60);
@@ -546,45 +538,89 @@ function cos_esc(texto) {
 
 /* =========================================================
    4. AÇÕES (o que acontece quando você toca nos botões)
+   Toda ação passa por cos_acao, que:
+   - não deixa um toque duplo salvar duas vezes;
+   - se der erro, avisa e recarrega os dados do armário.
    ========================================================= */
-let cos_copiaDesfazer = null;
-function cos_guardarDesfazer() { cos_copiaDesfazer = JSON.stringify(cos_dados); }
+let cos_ocupado = false;
+async function cos_acao(trabalho) {
+  if (cos_ocupado) return;
+  cos_ocupado = true;
+  document.body.classList.add("cos_salvando");
+  try {
+    await trabalho();
+  } catch (erro) {
+    console.error("[cos] erro:", erro);
+    cos_avisar(navigator.onLine ? "Não consegui salvar. Tente de novo." : "Sem internet: nada foi salvo.");
+    try { await cos_carregarTudo(); } catch (e) { /* sem conexão: mantém a mesa como está */ }
+    cos_desenhar();
+  } finally {
+    cos_ocupado = false;
+    document.body.classList.remove("cos_salvando");
+  }
+}
+
+// Desfazer: antes de mudar, guardamos uma cópia das fichas que vão mudar
+let cos_copiaDesfazer = [];
+function cos_comecarDesfazer() { cos_copiaDesfazer = []; }
+function cos_lembrar(tabela, linhas) {
+  cos_copiaDesfazer.push({ tabela, linhas: linhas.map(l => ({ ...l })) });
+}
 function cos_desfazer() {
-  if (!cos_copiaDesfazer) return;
-  const copia = JSON.parse(cos_copiaDesfazer);
-  Object.keys(cos_dados).forEach(k => { cos_dados[k] = copia[k]; });
-  cos_copiaDesfazer = null;
+  const copia = cos_copiaDesfazer;
+  cos_copiaDesfazer = [];
   cos_esconderAviso();
-  cos_desenhar();
+  if (!copia.length) return;
+  cos_acao(async () => {
+    for (const { tabela, linhas } of copia) {
+      for (const { id, user_id, criado_em, ...campos } of linhas) {
+        await cos_atualizar(tabela, [id], campos);
+      }
+    }
+    cos_desenhar();
+    cos_avisar("Desfeito");
+  });
 }
 
 function cos_avancar(pecaId) {
-  cos_guardarDesfazer();
-  const peca = cos_peca(pecaId);
-  const i = cos_PASSOS.indexOf(peca.proximo_passo);
-  peca.proximo_passo = cos_PASSOS[i + 1];
-  peca.atualizado_em = cos_agora();
-  const ficouPronto = cos_conferirProjeto(cos_projetoDaPeca(peca).id);
-  cos_desenhar();
-  cos_avisar(ficouPronto ? "Projeto pronto! 🎉" : `${cos_nomePeca(peca)}: ${cos_FEITO[peca.proximo_passo]}`, true);
+  cos_acao(async () => {
+    const peca = cos_peca(pecaId);
+    const projeto = cos_projetoDaPeca(peca);
+    cos_comecarDesfazer();
+    cos_lembrar("cos_pecas", [peca]);
+    cos_lembrar("cos_projetos", [projeto]);
+    const proximo = cos_PASSOS[cos_PASSOS.indexOf(peca.proximo_passo) + 1];
+    const [nova] = await cos_atualizar("cos_pecas", [peca.id], { proximo_passo: proximo, atualizado_em: new Date().toISOString() });
+    const ficouPronto = await cos_conferirProjeto(projeto.id);
+    cos_desenhar();
+    cos_avisar(ficouPronto ? "Projeto pronto! 🎉" : `${cos_nomePeca(nova)}: ${cos_FEITO[nova.proximo_passo]}`, true);
+  });
 }
 
 function cos_cortarTodos(itemId) {
-  cos_guardarDesfazer();
-  const pecas = cos_pecasDoItem(itemId).filter(p => p.proximo_passo === "cortar");
-  const agora = cos_agora();
-  pecas.forEach(p => { p.proximo_passo = "costurar"; p.atualizado_em = agora; });
-  const tipo = cos_tipo(cos_item(itemId).tipo_id);
-  cos_desenhar();
-  cos_avisar(`${tipo.nome}: ${pecas.length} peças cortadas`, true);
+  cos_acao(async () => {
+    const pecas = cos_pecasDoItem(itemId).filter(p => p.proximo_passo === "cortar");
+    if (!pecas.length) return;
+    cos_comecarDesfazer();
+    cos_lembrar("cos_pecas", pecas);
+    await cos_atualizar("cos_pecas", pecas.map(p => p.id), { proximo_passo: "costurar", atualizado_em: new Date().toISOString() });
+    const tipo = cos_tipo(cos_item(itemId).tipo_id);
+    cos_desenhar();
+    cos_avisar(`${tipo.nome}: ${pecas.length} peças cortadas`, true);
+  });
 }
 
 // Se todas as peças estão prontas, o projeto vira "pronto" sozinho
-function cos_conferirProjeto(projetoId) {
+async function cos_conferirProjeto(projetoId) {
   const projeto = cos_projeto(projetoId);
   const { prontas, total } = cos_progresso(projetoId);
-  if (projeto.situacao === "em_andamento" && total > 0 && prontas === total) { projeto.situacao = "pronto"; return true; }
-  if (projeto.situacao === "pronto" && prontas < total) projeto.situacao = "em_andamento";
+  if (projeto.situacao === "em_andamento" && total > 0 && prontas === total) {
+    await cos_atualizar("cos_projetos", [projetoId], { situacao: "pronto" });
+    return true;
+  }
+  if (projeto.situacao === "pronto" && prontas < total) {
+    await cos_atualizar("cos_projetos", [projetoId], { situacao: "em_andamento" });
+  }
   return false;
 }
 
@@ -596,45 +632,60 @@ function cos_pedirEntrega(projetoId) {
 }
 
 function cos_marcarEntregue(projetoId, recebeuResto) {
-  cos_guardarDesfazer();
-  const projeto = cos_projeto(projetoId);
-  if (recebeuResto) projeto.valor_recebido = projeto.valor_combinado;
-  projeto.situacao = "entregue";
-  projeto.entregue_em = cos_dataTexto(new Date());
-  cos_ir("inicio");
-  cos_avisar(`${projeto.cliente} entregue`, true);
+  cos_acao(async () => {
+    const projeto = cos_projeto(projetoId);
+    cos_comecarDesfazer();
+    cos_lembrar("cos_projetos", [projeto]);
+    const campos = { situacao: "entregue", entregue_em: cos_dataTexto(new Date()) };
+    if (recebeuResto) campos.valor_recebido = projeto.valor_combinado;
+    await cos_atualizar("cos_projetos", [projetoId], campos);
+    cos_ir("inicio");
+    cos_avisar(`${projeto.cliente}: entregue`, true);
+  });
 }
 
 function cos_receberResto(projetoId) {
-  cos_guardarDesfazer();
-  const projeto = cos_projeto(projetoId);
-  const falta = cos_faltaReceber(projeto);
-  projeto.valor_recebido = projeto.valor_combinado;
-  cos_desenhar();
-  cos_avisar(`Recebido ${cos_real(falta)} · tudo pago`, true);
+  cos_acao(async () => {
+    const projeto = cos_projeto(projetoId);
+    const falta = cos_faltaReceber(projeto);
+    cos_comecarDesfazer();
+    cos_lembrar("cos_projetos", [projeto]);
+    await cos_atualizar("cos_projetos", [projetoId], { valor_recebido: projeto.valor_combinado });
+    cos_desenhar();
+    cos_avisar(`Recebido ${cos_real(falta)} · tudo pago`, true);
+  });
 }
 
 function cos_salvarValores(projetoId) {
-  const projeto = cos_projeto(projetoId);
   const combinado = cos_lerValor(document.getElementById("cos_editar_valor").value);
-  const recebido = cos_lerValor(document.getElementById("cos_editar_recebido").value);
-  cos_guardarDesfazer();
-  projeto.valor_combinado = combinado;
-  projeto.valor_recebido = recebido || 0;
-  cos_estado.editandoValor = false;
-  cos_desenhar();
-  cos_avisar("Valores salvos", true);
+  const recebido = cos_lerValor(document.getElementById("cos_editar_recebido").value) || 0;
+  cos_acao(async () => {
+    cos_comecarDesfazer();
+    cos_lembrar("cos_projetos", [cos_projeto(projetoId)]);
+    await cos_atualizar("cos_projetos", [projetoId], { valor_combinado: combinado, valor_recebido: recebido });
+    cos_estado.editandoValor = false;
+    cos_desenhar();
+    cos_avisar("Valores salvos", true);
+  });
 }
 
 function cos_salvarObservacao(pecaId, texto) {
-  cos_peca(pecaId).observacao = texto.trim();
-  cos_desenhar();
+  const peca = cos_peca(pecaId);
+  const novo = texto.trim();
+  if (novo === peca.observacao) { cos_desenhar(); return; }
+  cos_acao(async () => {
+    await cos_atualizar("cos_pecas", [pecaId], { observacao: novo });
+    cos_desenhar();
+  });
 }
 
 /* =========================================================
    5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const cos_estado = { tela: "inicio", projetoId: null, destacarPeca: null, obsAberta: null, editandoValor: false, perguntaEntrega: false };
+const cos_estado = {
+  tela: "carregando", projetoId: null, destacarPeca: null, obsAberta: null,
+  editandoValor: false, perguntaEntrega: false, email: "", mensagem: ""
+};
 
 function cos_ir(tela, projetoId = null, destacarPeca = null) {
   cos_estado.tela = tela;
@@ -648,8 +699,14 @@ function cos_ir(tela, projetoId = null, destacarPeca = null) {
   if (!destacarPeca) window.scrollTo(0, 0);
 }
 
+const cos_TELAS_SEM_BARRA = ["login", "carregando", "erro"];
+
 function cos_desenhar() {
-  const telas = { inicio: cos_telaInicio, projeto: cos_telaProjeto, novo: cos_telaNovo, tipos: cos_telaTipos };
+  const telas = {
+    login: cos_telaLogin, carregando: cos_telaCarregando, erro: cos_telaErro,
+    inicio: cos_telaInicio, projeto: cos_telaProjeto, novo: cos_telaNovo, tipos: cos_telaTipos
+  };
+  document.body.classList.toggle("cos_sem_barra", cos_TELAS_SEM_BARRA.includes(cos_estado.tela));
   document.getElementById("cos_tela").innerHTML = telas[cos_estado.tela]();
   const ativa = cos_estado.tela === "projeto" ? "inicio" : cos_estado.tela;
   ["inicio", "novo", "tipos"].forEach(t =>
@@ -663,7 +720,76 @@ function cos_desenhar() {
 }
 
 /* =========================================================
-   6. TELAS
+   6. ENTRAR E SAIR
+   ========================================================= */
+function cos_telaLogin() {
+  return `
+    <section class="cos_login">
+      <img src="icone-192.png" alt="" class="cos_login_icone">
+      <h2>Entrar no Ateliê</h2>
+      <form class="cos_cartao" onsubmit="event.preventDefault(); cos_entrar()">
+        <label class="cos_campo"><span>E-mail</span>
+          <input class="cos_entrada" id="cos_login_email" type="email" autocomplete="username" required value="${cos_esc(cos_estado.email)}"></label>
+        <label class="cos_campo"><span>Senha</span>
+          <input class="cos_entrada" id="cos_login_senha" type="password" autocomplete="current-password" required></label>
+        <button class="cos_botao cos_botao_largo" id="cos_login_botao" type="submit">Entrar</button>
+        <p class="cos_login_erro" id="cos_login_erro">${cos_esc(cos_estado.mensagem)}</p>
+      </form>
+      <p class="cos_suave" style="text-align:center">É a mesma conta da Costura, do Planejador e do Estudo.</p>
+    </section>`;
+}
+
+async function cos_entrar() {
+  const email = document.getElementById("cos_login_email").value.trim();
+  const senha = document.getElementById("cos_login_senha").value;
+  const botao = document.getElementById("cos_login_botao");
+  cos_estado.email = email;
+  botao.disabled = true;
+  botao.textContent = "Entrando…";
+  const { error } = await cos_banco.auth.signInWithPassword({ email, password: senha });
+  if (error) {
+    console.error("[cos] login:", error);
+    cos_estado.mensagem = !navigator.onLine ? "Sem internet. Tente de novo quando a conexão voltar."
+      : /invalid/i.test(error.message) ? "E-mail ou senha incorretos."
+      : "Não consegui entrar. Tente de novo.";
+    cos_desenhar();
+    return;
+  }
+  cos_estado.mensagem = "";
+  await cos_iniciarSessao();
+}
+
+async function cos_sair() {
+  await cos_banco.auth.signOut();
+  Object.assign(cos_dados, { tipos: [], projetos: [], itens: [], pecas: [] });
+  cos_ir("login");
+}
+
+// Depois de entrar: traz as fichas do armário e abre o Início
+async function cos_iniciarSessao() {
+  cos_ir("carregando");
+  try {
+    await cos_carregarTudo();
+    cos_ir("inicio");
+  } catch (erro) {
+    console.error("[cos] carregar:", erro);
+    cos_ir("erro");
+  }
+}
+
+function cos_telaCarregando() {
+  return `<div class="cos_vazio" style="padding-top:80px">Carregando…</div>`;
+}
+function cos_telaErro() {
+  const motivo = navigator.onLine ? "Não consegui buscar seus dados." : "Sem internet.";
+  return `<div class="cos_vazio" style="padding-top:60px">
+      <p><strong>${motivo}</strong></p>
+      <button class="cos_botao" onclick="cos_comecar()">Tentar de novo</button>
+    </div>`;
+}
+
+/* =========================================================
+   7. TELAS
    Cada função devolve o HTML de uma tela.
    ========================================================= */
 function cos_etiquetaEnergia(energia) {
@@ -675,7 +801,8 @@ function cos_telaInicio() {
   const ativos = cos_dados.projetos.filter(p => p.situacao === "em_andamento")
     .sort((a, b) => (a.prazo || "9999").localeCompare(b.prazo || "9999"));
   const prontos = cos_dados.projetos.filter(p => p.situacao === "pronto");
-  const entregues = cos_dados.projetos.filter(p => p.situacao === "entregue");
+  const entregues = cos_dados.projetos.filter(p => p.situacao === "entregue")
+    .sort((a, b) => (b.entregue_em || "").localeCompare(a.entregue_em || ""));
 
   let html = cos_cartaoOndeParei(ativos);
 
@@ -783,7 +910,7 @@ function cos_quadroValor(projeto) {
       <label class="cos_campo"><span>Valor combinado (R$)</span>
         <input class="cos_entrada" id="cos_editar_valor" inputmode="decimal" value="${projeto.valor_combinado ?? ""}" placeholder="Ex.: 600"></label>
       <label class="cos_campo"><span>Já recebido (R$)</span>
-        <input class="cos_entrada" id="cos_editar_recebido" inputmode="decimal" value="${projeto.valor_recebido || ""}" placeholder="0"></label>
+        <input class="cos_entrada" id="cos_editar_recebido" inputmode="decimal" value="${Number(projeto.valor_recebido) || ""}" placeholder="0"></label>
       <div style="display:flex; gap:8px">
         <button class="cos_botao" style="flex:1" onclick="cos_salvarValores(${projeto.id})">Salvar</button>
         <button class="cos_botao cos_botao_contorno" onclick="cos_estado.editandoValor=false; cos_desenhar()">Cancelar</button>
@@ -853,7 +980,7 @@ function cos_abrirObs(pecaId) {
 }
 
 // ----- Novo projeto -----
-let cos_rascunho = { itens: [] };
+let cos_rascunho = { itens: [], recebido: "nada" };
 
 function cos_telaNovo() {
   const tipos = cos_dados.tipos.filter(t => t.ativo);
@@ -933,18 +1060,30 @@ function cos_salvarNovo() {
   let recebido = 0;
   if (cos_rascunho.recebido === "metade" && combinado) recebido = Math.round(combinado * 50) / 100;
   if (cos_rascunho.recebido === "outro") recebido = cos_lerValor(valor("cos_novo_outro")) || 0;
-  const projeto = cos_criarProjeto({ cliente, prazo: valor("cos_novo_prazo") || null, valor_combinado: combinado, valor_recebido: recebido });
-  cos_rascunho.itens.forEach(it => cos_criarItem(projeto.id, it.tipo_id, it.quantidade));
-  cos_ir("projeto", projeto.id);
-  cos_avisar(`Projeto ${cliente} criado`);
+  const prazo = valor("cos_novo_prazo") || null;
+  const linhasRascunho = cos_rascunho.itens.map(it => ({ ...it }));
+
+  cos_acao(async () => {
+    // 1) a ficha do projeto
+    const [projeto] = await cos_inserir("cos_projetos", [{ cliente, prazo, valor_combinado: combinado, valor_recebido: recebido }]);
+    // 2) as linhas da encomenda ("3 calçolus"), apontando para o projeto
+    const itens = await cos_inserir("cos_itens", linhasRascunho.map((it, i) => ({
+      projeto_id: projeto.id, tipo_id: it.tipo_id, quantidade: it.quantidade, ordem: i + 1
+    })));
+    // 3) uma ficha para cada peça física (Calçolu 1, 2, 3), apontando para a linha
+    const pecas = itens.flatMap(item =>
+      Array.from({ length: item.quantidade }, (_, k) => ({ item_id: item.id, numero: k + 1 })));
+    await cos_inserir("cos_pecas", pecas);
+    cos_ir("projeto", projeto.id);
+    cos_avisar(`Projeto ${cliente} criado`);
+  });
 }
 
 // ----- Tipos de peça -----
 function cos_telaTipos() {
-  const opcoes = (passo, atual) => {
-    return [["", "padrão"], ["leve", "leve"], ["media", "média"], ["pesada", "pesada"]]
+  const opcoes = (passo, atual) =>
+    [["", "padrão"], ["leve", "leve"], ["media", "média"], ["pesada", "pesada"]]
       .map(([v, t]) => `<option value="${v}" ${v === (atual || "") ? "selected" : ""}>${t}</option>`).join("");
-  };
   const linhas = cos_dados.tipos.map(t => `
     <div class="cos_tipo_linha ${t.ativo ? "" : "cos_inativo"}">
       <div class="cos_linha_projeto"><strong>${cos_esc(t.nome)}</strong>
@@ -962,22 +1101,38 @@ function cos_telaTipos() {
     <section class="cos_cartao" style="display:flex; gap:8px">
       <input class="cos_entrada" id="cos_tipo_nome" placeholder="Ex.: Saia" onkeydown="if(event.key==='Enter')cos_adicionarTipo()">
       <button class="cos_botao" onclick="cos_adicionarTipo()">Adicionar</button>
+    </section>
+    <div class="cos_titulo_secao">Conta</div>
+    <section class="cos_cartao">
+      <div class="cos_suave" style="margin-bottom:10px">Entrou como ${cos_esc(cos_estado.email)}</div>
+      <button class="cos_botao cos_botao_contorno cos_botao_largo" onclick="cos_sair()">Sair da conta</button>
     </section>`;
 }
-function cos_mudarEnergia(tipoId, passo, valor) { cos_tipo(tipoId)["energia_" + passo] = valor || null; cos_avisar("Energia atualizada"); }
-function cos_alternarTipo(tipoId) { const t = cos_tipo(tipoId); t.ativo = !t.ativo; cos_desenhar(); }
+function cos_mudarEnergia(tipoId, passo, valor) {
+  cos_acao(async () => {
+    await cos_atualizar("cos_tipos_peca", [tipoId], { ["energia_" + passo]: valor || null });
+    cos_avisar("Energia atualizada");
+  });
+}
+function cos_alternarTipo(tipoId) {
+  cos_acao(async () => {
+    await cos_atualizar("cos_tipos_peca", [tipoId], { ativo: !cos_tipo(tipoId).ativo });
+    cos_desenhar();
+  });
+}
 function cos_adicionarTipo() {
-  const campo = document.getElementById("cos_tipo_nome");
-  const nome = campo.value.trim();
+  const nome = document.getElementById("cos_tipo_nome").value.trim();
   if (!nome) return;
   if (cos_dados.tipos.some(t => t.nome.toLowerCase() === nome.toLowerCase())) { cos_avisar("Esse tipo já existe"); return; }
-  cos_criarTipo(nome);
-  cos_desenhar();
-  cos_avisar(`${nome} adicionado`);
+  cos_acao(async () => {
+    await cos_inserir("cos_tipos_peca", [{ nome }]);
+    cos_desenhar();
+    cos_avisar(`${nome} adicionado`);
+  });
 }
 
 /* =========================================================
-   7. AVISO RÁPIDO (com botão Desfazer)
+   8. AVISO RÁPIDO (com botão Desfazer)
    ========================================================= */
 let cos_timerAviso = null;
 function cos_avisar(texto, podeDesfazer = false) {
@@ -992,7 +1147,7 @@ function cos_avisar(texto, podeDesfazer = false) {
 function cos_esconderAviso() { document.getElementById("cos_aviso").classList.remove("cos_visivel"); }
 
 /* =========================================================
-   8. TEMA CLARO / ESCURO
+   9. TEMA CLARO / ESCURO
    "auto" segue o celular. A escolha fica guardada neste aparelho.
    ========================================================= */
 const cos_TEMAS = ["auto", "claro", "escuro"];
@@ -1003,16 +1158,15 @@ function cos_aplicarTema(tema) {
   else document.documentElement.setAttribute("data-cos-tema", tema);
   document.getElementById("cos_botao_tema").textContent = cos_NOME_TEMA[tema];
 }
-function cos_trocarTema() {
-  const proximo = cos_TEMAS[(cos_TEMAS.indexOf(cos_temaAtual) + 1) % cos_TEMAS.length];
-  try { localStorage.setItem("cos_tema", proximo); } catch (e) { /* sem memória: vale só agora */ }
-  cos_temaAtual = proximo;
-  cos_aplicarTema(proximo);
-}
 let cos_temaAtual = cos_lerTema();
+function cos_trocarTema() {
+  cos_temaAtual = cos_TEMAS[(cos_TEMAS.indexOf(cos_temaAtual) + 1) % cos_TEMAS.length];
+  try { localStorage.setItem("cos_tema", cos_temaAtual); } catch (e) { /* sem memória: vale só agora */ }
+  cos_aplicarTema(cos_temaAtual);
+}
 
 /* =========================================================
-   9. AVISO DE "SEM INTERNET"
+   10. INTERNET E ATUALIZAÇÃO
    ========================================================= */
 function cos_conferirInternet() {
   document.getElementById("cos_offline").classList.toggle("cos_visivel", !navigator.onLine);
@@ -1020,13 +1174,38 @@ function cos_conferirInternet() {
 window.addEventListener("online", cos_conferirInternet);
 window.addEventListener("offline", cos_conferirInternet);
 
+// Quando você volta para o app (ex.: mexeu no computador e abriu o celular),
+// ele busca as novidades — menos se você estiver no meio de um formulário.
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || cos_ocupado) return;
+  if (["login", "carregando", "erro", "novo"].includes(cos_estado.tela)) return;
+  if (cos_estado.obsAberta || cos_estado.editandoValor) return;
+  try { await cos_carregarTudo(); cos_desenhar(); } catch (e) { /* tenta na próxima vez */ }
+});
+
 /* =========================================================
-   10. COMEÇAR
+   11. COMEÇAR
    ========================================================= */
-cos_aplicarTema(cos_temaAtual);
-cos_conferirInternet();
-cos_carregarExemplo();
-cos_desenhar();
+async function cos_comecar() {
+  cos_aplicarTema(cos_temaAtual);
+  cos_conferirInternet();
+  if (!window.supabase) { cos_ir("erro"); return; } // a biblioteca do Supabase não carregou (sem internet)
+  if (!cos_banco) {
+    cos_banco = window.supabase.createClient(cos_SUPABASE_URL, cos_SUPABASE_CHAVE);
+    // Se a sessão acabar (ex.: você saiu em outro aparelho), volta para a tela de Entrar
+    cos_banco.auth.onAuthStateChange((evento) => {
+      if (evento === "SIGNED_OUT" && cos_estado.tela !== "login") cos_ir("login");
+    });
+  }
+  const { data } = await cos_banco.auth.getSession();
+  if (data.session) {
+    cos_estado.email = data.session.user.email || "";
+    await cos_iniciarSessao();
+  } else {
+    cos_ir("login");
+  }
+}
+cos_comecar();
 </script>
 </body>
 </html>
