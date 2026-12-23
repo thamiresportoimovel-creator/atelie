@@ -3,295 +3,1637 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Início</title>
+<title>Ateliê</title>
+
+<!-- Etiqueta do app: nome, cor e ícone na tela inicial do celular -->
+<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1E3A8A">
-<!-- Ícone provisório (uma casinha). O ícone para a tela do celular vem depois. -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ateliê">
 
 <style>
 /* =========================================================
-   1. CORES (as mesmas do Planejador, com o prefixo ini_)
+   1. CORES
+   Cada cor é uma "variável": um apelido que usamos no resto
+   do arquivo. Para trocar uma cor, troque só aqui.
    ========================================================= */
 :root {
-  --ini_fundo: #F3F6FC;
-  --ini_cartao: #FFFFFF;
-  --ini_texto: #0E1A33;
-  --ini_suave: #5A6A86;
-  --ini_borda: #DDE4F0;
-  --ini_azul: #1D4ED8;
-  --ini_azul_forte: #1E3A8A;
-  --ini_azul_claro: #E3EBFB;
-  --ini_botao: #1D4ED8;
-  --ini_amarelo: #FFE81A;
-  --ini_texto_no_amarelo: #1F1A00;
-  --ini_vermelho: #B91C1C;
+  --cos_fundo: #F3F6FC;
+  --cos_cartao: #FFFFFF;
+  --cos_texto: #0E1A33;
+  --cos_suave: #5A6A86;
+  --cos_borda: #DDE4F0;
+  --cos_azul: #1D4ED8;
+  --cos_azul_forte: #1E3A8A;
+  --cos_azul_claro: #E3EBFB;
+  --cos_botao: #1D4ED8;
+  --cos_amarelo: #FFE81A;
+  --cos_texto_no_amarelo: #1F1A00;
+  --cos_leve: #15803D;
+  --cos_media: #B45309;
+  --cos_pesada: #B91C1C;
+  --cos_sombra: 0 1px 3px rgba(14, 26, 51, .08);
+  --cos_aviso_fundo: #0E1A33;
 }
-/* Tema escuro: automático (segue o celular) */
+
+/* Tema escuro: quando o celular está no modo escuro (e você não escolheu "claro") */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-ini-tema="claro"]) {
-    --ini_fundo: #0A1324; --ini_cartao: #121F38; --ini_texto: #E7EEFA;
-    --ini_suave: #9AABC8; --ini_borda: #24355A; --ini_azul: #7FB0FF;
-    --ini_azul_claro: #1A2D52; --ini_botao: #2563EB; --ini_vermelho: #F87171;
+  :root:not([data-cos-tema="claro"]) {
+    --cos_fundo: #0A1324;
+    --cos_cartao: #121F38;
+    --cos_texto: #E7EEFA;
+    --cos_suave: #9AABC8;
+    --cos_borda: #24355A;
+    --cos_azul: #7FB0FF;
+    --cos_azul_forte: #1E3A8A;
+    --cos_azul_claro: #1A2D52;
+    --cos_botao: #2563EB;
+    --cos_leve: #4ADE80;
+    --cos_media: #FBBF24;
+    --cos_pesada: #F87171;
+    --cos_sombra: none;
+    --cos_aviso_fundo: #2E4673;
   }
 }
-/* Tema escuro escolhido à mão */
-:root[data-ini-tema="escuro"] {
-  --ini_fundo: #0A1324; --ini_cartao: #121F38; --ini_texto: #E7EEFA;
-  --ini_suave: #9AABC8; --ini_borda: #24355A; --ini_azul: #7FB0FF;
-  --ini_azul_claro: #1A2D52; --ini_botao: #2563EB; --ini_vermelho: #F87171;
+/* Tema escuro escolhido à mão (vale mesmo com o celular no modo claro) */
+:root[data-cos-tema="escuro"] {
+  --cos_fundo: #0A1324;
+  --cos_cartao: #121F38;
+  --cos_texto: #E7EEFA;
+  --cos_suave: #9AABC8;
+  --cos_borda: #24355A;
+  --cos_azul: #7FB0FF;
+  --cos_azul_forte: #1E3A8A;
+  --cos_azul_claro: #1A2D52;
+  --cos_botao: #2563EB;
+  --cos_leve: #4ADE80;
+  --cos_media: #FBBF24;
+  --cos_pesada: #F87171;
+  --cos_sombra: none;
+  --cos_aviso_fundo: #2E4673;
 }
 
 /* =========================================================
-   2. ESTRUTURA E PEÇAS
+   2. ESTRUTURA DA PÁGINA
    ========================================================= */
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 16px; line-height: 1.4;
-  background: var(--ini_fundo); color: var(--ini_texto);
+  font-size: 16px;
+  line-height: 1.4;
+  background: var(--cos_fundo);
+  color: var(--cos_texto);
   -webkit-tap-highlight-color: transparent;
 }
-button, input { font: inherit; color: inherit; }
-button:focus-visible, a:focus-visible { outline: 3px solid var(--ini_azul); outline-offset: 2px; }
+button, input, select { font: inherit; color: inherit; }
 
-.ini_topo {
+.cos_topo {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-  background: var(--ini_azul_forte); color: #fff;
+  background: var(--cos_azul_forte);
+  color: #fff;
 }
-.ini_topo h1 { margin: 0; font-size: 20px; }
-.ini_topo h1 span { color: var(--ini_amarelo); }
-.ini_botao_tema {
+.cos_topo h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+.cos_topo h1 span { color: var(--cos_amarelo); }
+/* Link "Início" do topo: no mínimo 44px de altura, fácil de tocar */
+.cos_topo_esquerda { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cos_link_inicio {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; min-width: 44px; padding: 0 12px;
+  border: 1px solid rgba(255,255,255,.35); border-radius: 999px;
+  color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+.cos_link_inicio:active { background: rgba(255,255,255,.15); }
+/* Em telas bem estreitas, fica só a casinha (o botão continua com 44px) */
+@media (max-width: 359px) {
+  .cos_link_inicio { padding: 0; }
+  .cos_link_inicio_texto { display: none; }
+}
+.cos_botao_tema {
   border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff;
-  border-radius: 999px; min-height: 40px; padding: 6px 12px; font-size: 14px; cursor: pointer;
+  border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer;
 }
-.ini_faixa {
-  display: none; background: var(--ini_amarelo); color: var(--ini_texto_no_amarelo);
+
+.cos_offline {
+  display: none;
+  background: var(--cos_amarelo); color: var(--cos_texto_no_amarelo);
   text-align: center; padding: 8px 12px; font-size: 14px; font-weight: 600;
 }
-.ini_faixa.ini_visivel { display: block; }
-.ini_tela {
+.cos_offline.cos_visivel { display: block; }
+
+.cos_tela {
   max-width: 640px; margin: 0 auto;
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
 }
-.ini_saudacao { font-size: 24px; margin: 8px 0 16px; }
-.ini_suave { color: var(--ini_suave); font-size: 14px; }
-.ini_vazio { text-align: center; padding: 60px 16px 32px; color: var(--ini_suave); }
-.ini_rodape { text-align: center; margin-top: 32px; }
-.ini_rodape p { margin: 8px 0; overflow-wrap: anywhere; }
 
-/* Os botões grandes: dois por linha */
-.ini_portas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ini_porta {
-  display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  min-height: 116px; padding: 14px 16px; border-radius: 14px;
-  background: var(--ini_cartao); border: 1px solid var(--ini_borda);
-  color: var(--ini_texto); text-decoration: none;
+/* Barra de navegação embaixo */
+.cos_barra {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; justify-content: center;
+  background: var(--cos_cartao);
+  border-top: 1px solid var(--cos_borda);
+  padding-bottom: env(safe-area-inset-bottom);
 }
-a.ini_porta:active { background: var(--ini_azul_claro); }
-.ini_porta_icone { font-size: 28px; line-height: 1.2; }
-.ini_porta strong { font-size: 18px; }
-.ini_porta_fechada { border-style: dashed; background: transparent; }
-
-.ini_botao {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; padding: 10px 16px; border-radius: 12px;
-  border: 0; background: var(--ini_botao); color: #fff; font-weight: 600; cursor: pointer;
+.cos_barra button {
+  flex: 1; max-width: 160px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border: 0; background: transparent; padding: 10px 0 12px;
+  color: var(--cos_suave); font-size: 13px; cursor: pointer;
+  border-top: 3px solid transparent;
 }
-.ini_botao:disabled { opacity: .6; }
-.ini_botao_largo { width: 100%; }
-.ini_botao_contorno { background: transparent; color: var(--ini_azul); border: 1.5px solid var(--ini_azul); }
+.cos_barra button .cos_icone_barra { font-size: 22px; line-height: 1; }
+.cos_barra button.cos_ativo { color: var(--cos_azul); font-weight: 600; border-top-color: var(--cos_amarelo); }
 
 /* =========================================================
-   3. ENTRAR
+   3. PEÇAS REUTILIZÁVEIS (cartões, botões, etiquetas)
    ========================================================= */
-.ini_login { max-width: 400px; margin: 24px auto 0; }
-.ini_login h2 { text-align: center; margin: 12px 0 16px; }
-.ini_login form {
-  background: var(--ini_cartao); border: 1px solid var(--ini_borda);
-  border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
+.cos_titulo_secao {
+  font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
+  color: var(--cos_suave); margin: 24px 4px 8px;
 }
-.ini_campo { display: block; margin: 0 0 16px; }
-.ini_campo span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-.ini_entrada {
-  width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px;
-  border: 1.5px solid var(--ini_borda); background: var(--ini_cartao); color: var(--ini_texto);
+.cos_cartao {
+  background: var(--cos_cartao); border: 1px solid var(--cos_borda);
+  border-radius: 14px; padding: 14px 16px; box-shadow: var(--cos_sombra);
+  margin-bottom: 10px;
 }
-.ini_entrada:focus { outline: none; border-color: var(--ini_azul); }
-.ini_erro { color: var(--ini_vermelho); font-weight: 600; margin: 10px 0 0; min-height: 1.4em; }
+.cos_cartao_clicavel { cursor: pointer; display: block; width: 100%; text-align: left; }
+.cos_cartao_clicavel:active { transform: scale(.99); }
+
+.cos_botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 10px 16px; border-radius: 12px;
+  border: 0; background: var(--cos_botao); color: #fff; font-weight: 600; cursor: pointer;
+}
+.cos_botao:active { filter: brightness(.92); }
+.cos_botao_largo { width: 100%; }
+.cos_botao_amarelo { background: var(--cos_amarelo); color: var(--cos_texto_no_amarelo); }
+.cos_botao_contorno { background: transparent; color: var(--cos_azul); border: 1.5px solid var(--cos_azul); }
+.cos_botao_pequeno { min-height: 36px; padding: 6px 12px; font-size: 14px; border-radius: 10px; white-space: nowrap; }
+
+.cos_etiqueta {
+  display: inline-block; font-size: 12px; font-weight: 600;
+  padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap;
+}
+.cos_energia_leve { color: var(--cos_leve); }
+.cos_energia_media { color: var(--cos_media); }
+.cos_energia_pesada { color: var(--cos_pesada); }
+.cos_urgente { color: var(--cos_pesada); font-weight: 600; }
+.cos_suave { color: var(--cos_suave); font-size: 14px; }
+
+.cos_barra_progresso { height: 8px; border-radius: 999px; background: var(--cos_azul_claro); overflow: hidden; margin-top: 10px; }
+.cos_barra_progresso div { height: 100%; background: var(--cos_azul); border-radius: 999px; }
+.cos_barra_progresso.cos_completo div { background: var(--cos_amarelo); }
+
+/* =========================================================
+   4. TELA INÍCIO
+   ========================================================= */
+.cos_onde_parei {
+  background: var(--cos_azul_forte); color: #fff;
+  border-radius: 18px; padding: 18px; margin-bottom: 6px;
+  border-left: 6px solid var(--cos_amarelo);
+}
+.cos_onde_parei .cos_rotulo { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; opacity: .8; }
+.cos_onde_parei .cos_ultimo { margin: 4px 0 14px; font-size: 15px; opacity: .92; }
+.cos_onde_parei .cos_proximo { font-size: 21px; font-weight: 700; margin: 4px 0 4px; }
+.cos_onde_parei .cos_projeto_nome { font-size: 14px; opacity: .85; margin-bottom: 14px; }
+.cos_onde_parei .cos_etiqueta { color: var(--cos_amarelo); }
+
+.cos_linha_projeto { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cos_linha_projeto strong { font-size: 17px; }
+.cos_vazio { text-align: center; padding: 32px 16px; color: var(--cos_suave); }
+
+/* =========================================================
+   5. TELA PROJETO
+   ========================================================= */
+.cos_voltar { border: 0; background: none; color: var(--cos_azul); font-weight: 600; padding: 4px 0 12px; cursor: pointer; }
+.cos_cabecalho_projeto h2 { margin: 0 0 4px; font-size: 22px; }
+.cos_situacao { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.cos_situacao_em_andamento { background: var(--cos_azul_claro); color: var(--cos_azul); }
+.cos_situacao_pronto { background: var(--cos_amarelo); color: var(--cos_texto_no_amarelo); }
+.cos_situacao_entregue { background: var(--cos_borda); color: var(--cos_suave); }
+
+.cos_proximo_box {
+  background: var(--cos_azul_claro); border-radius: 12px; padding: 12px 14px; margin: 12px 0 4px;
+  border-left: 5px solid var(--cos_amarelo);
+}
+
+.cos_grupo_topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.cos_grupo_topo strong { font-size: 17px; }
+.cos_peca {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 0; border-top: 1px solid var(--cos_borda);
+}
+.cos_peca:first-of-type { border-top: 0; }
+.cos_peca_info { flex: 1; min-width: 0; }
+.cos_peca_nome { font-weight: 600; }
+.cos_bolinhas { display: flex; gap: 5px; margin-top: 5px; }
+.cos_bolinha { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--cos_azul); }
+.cos_bolinha.cos_feita { background: var(--cos_azul); }
+.cos_pronto_ok {
+  font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 10px;
+  background: var(--cos_amarelo); color: var(--cos_texto_no_amarelo);
+}
+.cos_obs_botao { border: 0; background: none; cursor: pointer; font-size: 18px; padding: 4px; opacity: .7; }
+.cos_obs_texto { font-size: 13px; color: var(--cos_suave); margin-top: 3px; }
+.cos_obs_campo { width: 100%; margin-top: 6px; }
+.cos_destaque { animation: cos_piscar 1.6s ease-out; border-radius: 10px; }
+@keyframes cos_piscar { 0%, 40% { background: var(--cos_amarelo); color: var(--cos_texto_no_amarelo); } 100% { background: transparent; } }
+
+/* =========================================================
+   6. FORMULÁRIOS (Novo projeto e Tipos)
+   ========================================================= */
+.cos_campo { display: block; margin-bottom: 12px; }
+.cos_campo span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.cos_entrada {
+  width: 100%; min-height: 44px; padding: 10px 12px;
+  border-radius: 10px; border: 1.5px solid var(--cos_borda);
+  background: var(--cos_cartao); color: var(--cos_texto);
+}
+.cos_entrada:focus { outline: none; border-color: var(--cos_azul); }
+.cos_chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cos_chip {
+  border: 1.5px solid var(--cos_azul); background: transparent; color: var(--cos_azul);
+  border-radius: 999px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+}
+.cos_chip:active { background: var(--cos_azul_claro); }
+.cos_chip.cos_escolhido { background: var(--cos_botao); border-color: var(--cos_botao); color: #fff; }
+.cos_valores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.cos_valores div { display: flex; flex-direction: column; }
+.cos_valores strong { font-size: 16px; }
+.cos_pago { color: var(--cos_leve); }
+.cos_linha_item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--cos_borda); }
+.cos_linha_item:first-child { border-top: 0; }
+.cos_linha_item .cos_nome_item { flex: 1; font-weight: 600; }
+.cos_contador { display: flex; align-items: center; gap: 4px; }
+.cos_contador button {
+  width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid var(--cos_borda);
+  background: var(--cos_cartao); font-size: 20px; cursor: pointer;
+}
+.cos_contador output { min-width: 28px; text-align: center; font-weight: 700; font-size: 18px; }
+.cos_remover { border: 0; background: none; color: var(--cos_suave); font-size: 18px; cursor: pointer; padding: 6px; }
+
+.cos_tipo_linha { padding: 12px 0; border-top: 1px solid var(--cos_borda); }
+.cos_tipo_linha:first-child { border-top: 0; }
+.cos_tipo_energias { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.cos_tipo_energias label { font-size: 12px; color: var(--cos_suave); }
+.cos_tipo_energias select { width: 100%; min-height: 38px; border-radius: 8px; border: 1.5px solid var(--cos_borda); background: var(--cos_cartao); padding: 4px; }
+.cos_inativo { opacity: .5; }
+
+/* =========================================================
+   7. AVISO RÁPIDO (aparece embaixo e some sozinho)
+   ========================================================= */
+.cos_aviso {
+  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 10;
+  transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  display: flex; align-items: center; gap: 14px;
+  background: var(--cos_aviso_fundo); color: #fff; border-radius: 12px; padding: 12px 16px;
+  width: calc(100% - 32px); max-width: 480px; font-size: 15px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.25);
+}
+.cos_aviso.cos_visivel { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+.cos_aviso span { flex: 1; }
+.cos_aviso button { border: 0; background: none; color: var(--cos_amarelo); font-weight: 700; cursor: pointer; padding: 4px; }
+
+/* =========================================================
+   8. ENTRAR, CARREGANDO E SALVANDO
+   ========================================================= */
+body.cos_sem_barra .cos_barra { display: none; }
+
+/* Cronômetro */
+.cos_cronometro {
+  position: fixed; left: 0; right: 0; z-index: 6;
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  display: none; align-items: center; gap: 10px;
+  padding: 8px 12px; background: var(--cos_azul_forte); color: #fff;
+  border-top: 3px solid var(--cos_amarelo);
+}
+body.cos_com_crono .cos_cronometro { display: flex; }
+body.cos_com_crono .cos_tela { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+body.cos_com_crono .cos_aviso { bottom: calc(140px + env(safe-area-inset-bottom)); }
+.cos_cronometro.cos_crono_alerta { background: #7A2E0E; }
+.cos_crono_info {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start;
+  border: 0; background: none; color: #fff; text-align: left; cursor: pointer; padding: 0;
+}
+.cos_crono_relogio { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cos_amarelo); }
+.cos_crono_peca { font-size: 13px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cos_cronometro .cos_botao:not(.cos_botao_amarelo) { background: #fff; color: var(--cos_azul_forte); }
+.cos_crono_botao {
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
+  border: 1.5px solid var(--cos_azul); background: transparent; color: var(--cos_azul);
+  font-size: 14px; cursor: pointer;
+}
+.cos_crono_botao_ligado { background: var(--cos_amarelo); border-color: var(--cos_amarelo); color: var(--cos_texto_no_amarelo); }
+.cos_peca_ligada { box-shadow: inset 4px 0 0 var(--cos_amarelo); padding-left: 10px; }
+
+/* Pergunta "quanto tempo levou?" */
+.cos_fundo_pergunta {
+  position: fixed; inset: 0; z-index: 20; display: none;
+  background: rgba(5, 12, 30, .5); align-items: flex-end; justify-content: center;
+}
+.cos_fundo_pergunta.cos_visivel { display: flex; }
+.cos_folha {
+  width: 100%; max-width: 560px; background: var(--cos_cartao); color: var(--cos_texto);
+  border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  border-top: 5px solid var(--cos_amarelo);
+}
+.cos_folha_titulo { display: block; font-size: 17px; line-height: 1.35; }
+.cos_chips_tempo { margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.cos_chips_tempo .cos_chip { padding: 12px 6px; font-size: 16px; }
+.cos_folha_botoes { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 14px; }
+
+/* Médias e estimativas */
+.cos_media_linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--cos_borda); }
+.cos_media_linha:first-of-type { margin-top: 8px; }
+.cos_estimativa { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--cos_azul_claro); }
+body.cos_salvando { cursor: progress; }
+body.cos_salvando .cos_tela button { opacity: .7; }
+.cos_login { max-width: 400px; margin: 24px auto 0; }
+.cos_login h2 { text-align: center; margin: 12px 0 16px; }
+.cos_login_icone { display: block; width: 72px; height: 72px; border-radius: 18px; margin: 0 auto; }
+.cos_login_erro { color: var(--cos_pesada); font-weight: 600; margin: 10px 0 0; min-height: 1.4em; }
 </style>
 </head>
 <body>
 
-<header class="ini_topo">
-  <h1>Iníci<span>o</span></h1>
-  <button class="ini_botao_tema" id="ini_botao_tema" onclick="ini_trocarTema()">🌓 Automático</button>
+<!-- ===== Partes fixas da página ===== -->
+<header class="cos_topo">
+  <div class="cos_topo_esquerda">
+    <!-- Link para o painel de entrada (/inicio), na mesma aba -->
+    <a class="cos_link_inicio" href="../inicio/" aria-label="Início">🏠<span class="cos_link_inicio_texto">Início</span></a>
+    <h1>Ateli<span>ê</span></h1>
+  </div>
+  <button class="cos_botao_tema" id="cos_botao_tema" onclick="cos_trocarTema()">🌓 Automático</button>
 </header>
-<div class="ini_faixa" id="ini_offline" role="status">Sem internet</div>
+
+<div class="cos_offline" id="cos_offline">Sem internet: tente de novo quando a conexão voltar</div>
 
 <!-- Aqui dentro o JavaScript desenha a tela atual -->
-<main class="ini_tela" id="ini_tela"><div class="ini_vazio">Carregando…</div></main>
+<main class="cos_tela" id="cos_tela"></main>
 
-<!-- Biblioteca oficial do Supabase: a "ponte" entre o painel e o banco -->
+<nav class="cos_barra">
+  <button id="cos_nav_inicio" onclick="cos_ir('inicio')"><span class="cos_icone_barra">🏠</span>Início</button>
+  <button id="cos_nav_novo" onclick="cos_ir('novo')"><span class="cos_icone_barra">➕</span>Novo</button>
+  <button id="cos_nav_medias" onclick="cos_ir('medias')"><span class="cos_icone_barra">⏱</span>Médias</button>
+  <button id="cos_nav_tipos" onclick="cos_ir('tipos')"><span class="cos_icone_barra">🧵</span>Tipos</button>
+</nav>
+
+<!-- Barra do cronômetro (fica logo acima da navegação) -->
+<div class="cos_cronometro" id="cos_cronometro"></div>
+<!-- Pergunta "quanto tempo levou?" -->
+<div class="cos_fundo_pergunta" id="cos_pergunta" onclick="if(event.target===this)cos_fecharPergunta()"></div>
+
+<div class="cos_aviso" id="cos_aviso"><span id="cos_aviso_texto"></span><button id="cos_aviso_desfazer">Desfazer</button></div>
+
+<!-- Biblioteca oficial do Supabase: a "ponte" entre o app e o banco -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 "use strict";
 
 /* =========================================================
-   0. ENDEREÇOS
-   Os dois valores do Supabase são PÚBLICOS, iguais aos do
-   Planejador. Quem protege os dados são as regras (RLS).
+   0. LIGAÇÃO COM O SUPABASE (o "armário")
+   Estes dois valores são PÚBLICOS: podem ficar aqui.
+   Quem protege os dados são as regras de segurança (RLS).
    A chave secreta (secret / service_role) NUNCA vem para cá.
    ========================================================= */
-const ini_SUPABASE_URL = "https://tvkpgfmpfkwhnfvofusd.supabase.co";
-const ini_SUPABASE_CHAVE = "sb_publishable_hhJlrHpNXVbSAopHQ4oAQQ_gpbEJLQM";
-let ini_banco = null;
-
-// As portas da casa. Para mudar um botão, mude só aqui.
-// Finanças mora em outro site e tem login próprio (Google). Endereço vazio = botão "Falta o link".
-const ini_PORTAS = [
-  { nome: "Ateliê", icone: "🧵", endereco: "../atelie/" },
-  { nome: "Planejador", icone: "🗓️", endereco: "../planejador/" },
-  { nome: "Estudo", icone: "📖", endereco: "../estudo/" },
-  { nome: "Finanças", icone: "💰", endereco: "https://financas-thamires.netlify.app/" }
-];
+const cos_SUPABASE_URL = "https://tvkpgfmpfkwhnfvofusd.supabase.co";
+const cos_SUPABASE_CHAVE = "sb_publishable_hhJlrHpNXVbSAopHQ4oAQQ_gpbEJLQM";
+let cos_banco = null; // a "ponte" com o Supabase, criada ao começar
 
 /* =========================================================
-   1. AJUDANTES
+   1. REGRAS FIXAS
    ========================================================= */
-const ini_estado = { tela: "carregando", email: "", mensagem: "" };
+// A ordem das etapas. "pronto" é o fim.
+const cos_PASSOS = ["cortar", "costurar", "acabamento", "pronto"];
+const cos_NOME_PASSO = { cortar: "cortar", costurar: "costurar", acabamento: "acabamento", pronto: "pronto" };
+// Botão de cada peça: o que você vai fazer agora
+const cos_BOTAO_PASSO = { cortar: "Cortar", costurar: "Costurar", acabamento: "Acabamento" };
+// O que acabou de ser feito quando a peça chega em cada passo
+const cos_FEITO = { costurar: "corte feito", acabamento: "costura feita", pronto: "pronta ✓" };
+// Energia padrão de cada etapa (vale quando o tipo de peça não diz outra coisa)
+const cos_ENERGIA_PADRAO = { cortar: "pesada", costurar: "media", acabamento: "leve" };
+const cos_NOME_ENERGIA = { leve: "leve", media: "média", pesada: "pesada" };
+// Tipos cadastrados sozinhos no seu primeiro login
+const cos_TIPOS_INICIAIS = ["Calçolu", "Calçolinho", "Blusa", "Pano de cabeça", "Pano da costa"];
+
+/* =========================================================
+   2. DADOS
+   Ao entrar, o app traz as fichas do armário (Supabase) para
+   a "mesa" (cos_dados). As telas leem da mesa, que é rápido.
+   Cada mudança é gravada no armário e, depois que o armário
+   confirma, a mesa é atualizada com a ficha que ele devolveu.
+   ========================================================= */
+const cos_dados = { tipos: [], projetos: [], itens: [], pecas: [], registros: [] };
+// Qual lista da mesa corresponde a cada gaveta do armário
+const cos_LISTA_DA_TABELA = { cos_tipos_peca: "tipos", cos_projetos: "projetos", cos_itens: "itens", cos_pecas: "pecas", cos_registros_tempo: "registros" };
+
+// Espera a resposta do Supabase; se ele disser que deu erro, "lança" o erro
+async function cos_executar(consulta) {
+  const { data, error } = await consulta;
+  if (error) throw error;
+  return data;
+}
+
+async function cos_carregarTudo() {
+  const [tipos, projetos, itens, pecas, registros] = await Promise.all([
+    cos_executar(cos_banco.from("cos_tipos_peca").select("*").order("id")),
+    cos_executar(cos_banco.from("cos_projetos").select("*").order("id")),
+    cos_executar(cos_banco.from("cos_itens").select("*").order("id")),
+    cos_executar(cos_banco.from("cos_pecas").select("*").order("id")),
+    cos_executar(cos_banco.from("cos_registros_tempo").select("*").order("id"))
+  ]);
+  Object.assign(cos_dados, { tipos, projetos, itens, pecas, registros });
+  if (tipos.length === 0) {
+    await cos_inserir("cos_tipos_peca", cos_TIPOS_INICIAIS.map(nome => ({ nome })));
+  }
+}
+
+// Grava fichas novas e coloca na mesa as fichas que o armário devolveu
+async function cos_inserir(tabela, linhas) {
+  const novas = await cos_executar(cos_banco.from(tabela).insert(linhas).select());
+  cos_dados[cos_LISTA_DA_TABELA[tabela]].push(...novas);
+  return novas;
+}
+
+// Muda campos de uma ou mais fichas (pelo id) e atualiza a mesa
+async function cos_atualizar(tabela, ids, campos) {
+  const linhas = await cos_executar(cos_banco.from(tabela).update(campos).in("id", ids).select());
+  const lista = cos_dados[cos_LISTA_DA_TABELA[tabela]];
+  linhas.forEach(nova => {
+    const i = lista.findIndex(l => l.id === nova.id);
+    if (i >= 0) lista[i] = nova; else lista.push(nova);
+  });
+  return linhas;
+}
+
+/* =========================================================
+   3. PERGUNTAS AOS DADOS
+   ========================================================= */
+function cos_tipo(id) { return cos_dados.tipos.find(t => t.id === id); }
+function cos_projeto(id) { return cos_dados.projetos.find(p => p.id === id); }
+function cos_item(id) { return cos_dados.itens.find(i => i.id === id); }
+function cos_peca(id) { return cos_dados.pecas.find(p => p.id === id); }
+
+function cos_itensDoProjeto(projetoId) {
+  return cos_dados.itens.filter(i => i.projeto_id === projetoId).sort((a, b) => a.ordem - b.ordem || a.id - b.id);
+}
+function cos_pecasDoItem(itemId) {
+  return cos_dados.pecas.filter(p => p.item_id === itemId).sort((a, b) => a.numero - b.numero);
+}
+function cos_pecasDoProjeto(projetoId) {
+  return cos_itensDoProjeto(projetoId).flatMap(item => cos_pecasDoItem(item.id));
+}
+function cos_projetoDaPeca(peca) { return cos_projeto(cos_item(peca.item_id).projeto_id); }
+
+function cos_nomePeca(peca) {
+  const item = cos_item(peca.item_id);
+  const tipo = cos_tipo(item.tipo_id);
+  return item.quantidade > 1 ? `${tipo.nome} ${peca.numero}` : tipo.nome;
+}
+
+function cos_energia(peca) {
+  const tipo = cos_tipo(cos_item(peca.item_id).tipo_id);
+  const passo = peca.proximo_passo;
+  return tipo["energia_" + passo] || cos_ENERGIA_PADRAO[passo];
+}
+
+// Datas viram números (milissegundos) para comparar com segurança
+function cos_ms(iso) { return new Date(iso).getTime(); }
+function cos_foiMexida(peca) { return cos_ms(peca.atualizado_em) > cos_ms(peca.criado_em); }
+function cos_maisRecentePrimeiro(a, b) { return cos_ms(b.atualizado_em) - cos_ms(a.atualizado_em); }
+
+// Próxima peça de um projeto (a mesma regra da janela cos_resumo):
+// 1º continua o mesmo grupo em que você mexeu por último;
+// 2º termina o que já começou (acabamento antes de costurar, costurar antes de cortar);
+// 3º segue a ordem da lista.
+function cos_proximaPeca(projetoId) {
+  const pecas = cos_pecasDoProjeto(projetoId);
+  const faltando = pecas.filter(p => p.proximo_passo !== "pronto");
+  if (faltando.length === 0) return null;
+  const mexidas = pecas.filter(cos_foiMexida).sort(cos_maisRecentePrimeiro);
+  const itemRecente = mexidas.length ? mexidas[0].item_id : null;
+  const prioridade = { acabamento: 0, costurar: 1, cortar: 2 };
+  const ordemItem = id => cos_item(id).ordem;
+  faltando.sort((a, b) =>
+    ((a.item_id === itemRecente ? 0 : 1) - (b.item_id === itemRecente ? 0 : 1)) ||
+    (prioridade[a.proximo_passo] - prioridade[b.proximo_passo]) ||
+    (ordemItem(a.item_id) - ordemItem(b.item_id)) ||
+    (a.numero - b.numero)
+  );
+  return faltando[0];
+}
+
+// Texto do próximo passo, ex.: "Costurar Calçolu 2" ou "Cortar Blusa (2 peças)"
+function cos_textoProximo(peca) {
+  const passo = peca.proximo_passo;
+  if (passo === "cortar") {
+    const paraCortar = cos_pecasDoItem(peca.item_id).filter(p => p.proximo_passo === "cortar").length;
+    const tipo = cos_tipo(cos_item(peca.item_id).tipo_id);
+    if (paraCortar > 1) return `Cortar ${tipo.nome} (${paraCortar} peças)`;
+  }
+  const verbo = passo === "acabamento" ? "Acabamento de" : cos_BOTAO_PASSO[passo];
+  return `${verbo} ${cos_nomePeca(peca)}`;
+}
+
+// "Onde parei": a última peça que avançou, entre os projetos não entregues
+function cos_ondeParei() {
+  const candidatas = cos_dados.pecas
+    .filter(cos_foiMexida)
+    .filter(p => cos_projetoDaPeca(p).situacao !== "entregue")
+    .sort(cos_maisRecentePrimeiro);
+  return candidatas[0] || null;
+}
+
+function cos_progresso(projetoId) {
+  const pecas = cos_pecasDoProjeto(projetoId);
+  return { prontas: pecas.filter(p => p.proximo_passo === "pronto").length, total: pecas.length };
+}
+
+// Dinheiro: mostra "R$ 1.200,50" e entende "1200,50", "1.200,50" ou "1200.50"
+const cos_formatoReal = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+function cos_real(valor) { return cos_formatoReal.format(Number(valor) || 0); }
+function cos_lerValor(texto) {
+  let t = String(texto || "").replace(/[R$\s]/g, "");
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  const n = parseFloat(t);
+  return isNaN(n) ? null : Math.round(n * 100) / 100;
+}
+function cos_faltaReceber(projeto) {
+  if (projeto.valor_combinado == null) return 0;
+  return Math.max(0, Math.round((Number(projeto.valor_combinado) - (Number(projeto.valor_recebido) || 0)) * 100) / 100);
+}
+
+function cos_textoProntas(prontas, total) {
+  return `${prontas} de ${total} ${total === 1 ? "peça pronta" : "peças prontas"}`;
+}
+
+function cos_dataTexto(d) {
+  const mes = String(d.getMonth() + 1).padStart(2, "0");
+  const dia = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mes}-${dia}`;
+}
+
+// "Hoje" sempre no fuso de São Paulo, qualquer que seja o fuso do aparelho.
+// O formato "en-CA" escreve a data como AAAA-MM-DD, igual ao banco.
+const cos_FORMATO_DIA_SP = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit"
+});
+function cos_hojeSP() { return cos_FORMATO_DIA_SP.format(new Date()); }
+// Diferença em dias entre duas datas AAAA-MM-DD (b − a)
+function cos_diasEntre(a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); }
+
+function cos_textoPrazo(prazo) {
+  if (!prazo) return { texto: "sem prazo", urgente: false };
+  const dias = cos_diasEntre(cos_hojeSP(), prazo);
+  let texto;
+  if (dias < 0) texto = `atrasado ${-dias} ${-dias === 1 ? "dia" : "dias"}`;
+  else if (dias === 0) texto = "entrega hoje";
+  else if (dias === 1) texto = "entrega amanhã";
+  else texto = `faltam ${dias} dias`;
+  return { texto, urgente: dias <= 3 };
+}
+function cos_dataCurta(data) { if (!data) return ""; const [, m, d] = data.split("-"); return `${d}/${m}`; }
+
+function cos_haQuanto(iso) {
+  const minutos = Math.round((Date.now() - cos_ms(iso)) / 60000);
+  if (minutos < 1) return "agora há pouco";
+  if (minutos < 60) return `há ${minutos} min`;
+  const horas = Math.round(minutos / 60);
+  if (horas < 24) return `há ${horas} h`;
+  const dias = Math.round(horas / 24);
+  return dias === 1 ? "ontem" : `há ${dias} dias`;
+}
 
 // Protege contra textos que poderiam virar código na tela
-function ini_esc(texto) {
+function cos_esc(texto) {
   return String(texto ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-function ini_saudacao() {
-  const hora = new Date().getHours();
-  return hora >= 5 && hora < 12 ? "Bom dia!" : hora >= 12 && hora < 18 ? "Boa tarde!" : "Boa noite!";
+
+/* =========================================================
+   3b. TEMPO: cronômetro, médias e estimativas
+   ========================================================= */
+const cos_ETAPAS = ["cortar", "costurar", "acabamento"];
+const cos_VERBO_ETAPA = { cortar: "cortar", costurar: "costurar", acabamento: "fazer o acabamento de" };
+const cos_LIMITE_ESQUECIDO = 240; // minutos: depois de 4h ligado, o app pergunta se você esqueceu
+
+// O cronômetro ligado é o registro com o "fim" vazio (só pode existir um)
+function cos_registroLigado() { return cos_dados.registros.find(r => !r.fim) || null; }
+function cos_minutosDesde(iso) { return Math.max(0, Math.round((Date.now() - cos_ms(iso)) / 60000)); }
+function cos_textoMinutos(m) {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), resto = m % 60;
+  return resto ? `${h}h${String(resto).padStart(2, "0")}` : `${h}h`;
+}
+function cos_relogio(iso) {
+  const s = Math.max(0, Math.floor((Date.now() - cos_ms(iso)) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), seg = s % 60;
+  const dois = n => String(n).padStart(2, "0");
+  return h ? `${h}:${dois(m)}:${dois(seg)}` : `${m}:${dois(seg)}`;
+}
+// Etiqueta que liga os registros criados juntos pelo "Cortar todos"
+function cos_novoLote() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c =>
+    (c ^ Math.random() * 16 >> c / 4).toString(16));
+}
+
+// Médias: primeiro soma o tempo de cada peça em cada etapa,
+// depois tira a média por tipo de peça e etapa.
+// Registros com 0 minutos (desfeitos ou de menos de 1 min) não contam.
+function cos_medias() {
+  const porPeca = {};
+  cos_dados.registros.filter(r => r.fim && r.minutos > 0).forEach(r => {
+    const chave = `${r.peca_id}|${r.etapa}`;
+    porPeca[chave] = (porPeca[chave] || 0) + r.minutos;
+  });
+  const somas = {};
+  Object.entries(porPeca).forEach(([chave, minutos]) => {
+    const [pecaId, etapa] = chave.split("|");
+    const peca = cos_peca(Number(pecaId));
+    if (!peca) return;
+    const tipoId = cos_item(peca.item_id).tipo_id;
+    somas[tipoId] = somas[tipoId] || {};
+    somas[tipoId][etapa] = somas[tipoId][etapa] || { total: 0, pecas: 0 };
+    somas[tipoId][etapa].total += minutos;
+    somas[tipoId][etapa].pecas += 1;
+  });
+  const medias = {};
+  Object.entries(somas).forEach(([tipoId, etapas]) => {
+    medias[tipoId] = {};
+    Object.entries(etapas).forEach(([etapa, v]) => {
+      medias[tipoId][etapa] = { media: Math.round(v.total / v.pecas), pecas: v.pecas };
+    });
+  });
+  return medias;
+}
+
+// Estimativa de trabalho: soma as médias das etapas que faltam em cada peça
+// pecas = [{ tipo_id, desde: "cortar" | "costurar" | "acabamento" }]
+function cos_estimar(pecas, medias = cos_medias()) {
+  let total = 0, completo = true, algum = false;
+  pecas.forEach(({ tipo_id, desde }) => {
+    cos_ETAPAS.slice(cos_ETAPAS.indexOf(desde)).forEach(etapa => {
+      const m = medias[tipo_id] && medias[tipo_id][etapa];
+      if (m) { total += m.media; algum = true; } else completo = false;
+    });
+  });
+  return { total, completo, algum };
+}
+function cos_textoEstimativa(est, depois = "") {
+  if (!est.algum) return "";
+  const arredondado = Math.max(10, Math.round(est.total / 10) * 10);
+  return `~${cos_textoMinutos(arredondado)}${depois}${est.completo ? "" : " (estimativa parcial)"}`;
 }
 
 /* =========================================================
-   2. TELAS
+   4. AÇÕES (o que acontece quando você toca nos botões)
+   Toda ação passa por cos_acao, que:
+   - não deixa um toque duplo salvar duas vezes;
+   - se der erro, avisa e recarrega os dados do armário.
    ========================================================= */
-function ini_ir(tela) {
-  ini_estado.tela = tela;
-  const telas = { login: ini_telaLogin, inicio: ini_telaInicio, erro: ini_telaErro };
-  document.getElementById("ini_tela").innerHTML = telas[tela]();
-}
-function ini_htmlPortas() {
-  return `<nav class="ini_portas" aria-label="Meus sistemas">${ini_PORTAS.map(p => p.endereco
-    ? `<a class="ini_porta" href="${ini_esc(p.endereco)}"><span class="ini_porta_icone" aria-hidden="true">${p.icone}</span><strong>${p.nome}</strong></a>`
-    : `<div class="ini_porta ini_porta_fechada"><span class="ini_porta_icone" aria-hidden="true">${p.icone}</span><strong>${p.nome}</strong><span class="ini_suave">Falta o link</span></div>`
-  ).join("")}</nav>`;
-}
-function ini_telaInicio() {
-  return `
-    <h2 class="ini_saudacao">${ini_saudacao()}</h2>
-    ${ini_htmlPortas()}
-    <footer class="ini_rodape">
-      <p class="ini_suave">${ini_esc(ini_estado.email)}</p>
-      <button class="ini_botao ini_botao_contorno" onclick="ini_sair()">Sair</button>
-      <p class="ini_suave">Sair daqui também sai da Costura, do Planejador e do Estudo neste navegador.</p>
-    </footer>`;
-}
-// Se a ponte com o banco falhar, as portas continuam abrindo
-function ini_telaErro() {
-  return `
-    <p><strong>Não consegui falar com o banco agora.</strong> Os botões continuam funcionando.</p>
-    ${ini_htmlPortas()}
-    <p><button class="ini_botao ini_botao_contorno ini_botao_largo" onclick="location.reload()">Tentar de novo</button></p>`;
+let cos_ocupado = false;
+async function cos_acao(trabalho) {
+  if (cos_ocupado) return;
+  cos_ocupado = true;
+  document.body.classList.add("cos_salvando");
+  try {
+    await trabalho();
+  } catch (erro) {
+    console.error("[cos] erro:", erro);
+    cos_avisar(navigator.onLine ? "Não consegui salvar. Tente de novo." : "Sem internet: nada foi salvo.");
+    try { await cos_carregarTudo(); } catch (e) { /* sem conexão: mantém a mesa como está */ }
+    cos_desenhar();
+  } finally {
+    cos_ocupado = false;
+    document.body.classList.remove("cos_salvando");
+  }
 }
 
-/* =========================================================
-   3. ENTRAR E SAIR (a mesma conta dos outros três)
-   ========================================================= */
-function ini_telaLogin() {
-  return `
-    <section class="ini_login">
-      <h2>Entrar</h2>
-      <form onsubmit="event.preventDefault(); ini_entrar()">
-        <label class="ini_campo"><span>E-mail</span>
-          <input class="ini_entrada" id="ini_login_email" type="email" autocomplete="username" required value="${ini_esc(ini_estado.email)}"></label>
-        <label class="ini_campo"><span>Senha</span>
-          <input class="ini_entrada" id="ini_login_senha" type="password" autocomplete="current-password" required></label>
-        <button class="ini_botao ini_botao_largo" id="ini_login_botao" type="submit">Entrar</button>
-        <p class="ini_erro" role="alert">${ini_esc(ini_estado.mensagem)}</p>
-      </form>
-      <p class="ini_suave" style="text-align:center">É a mesma conta da Costura, do Planejador e do Estudo.</p>
-    </section>`;
+// Desfazer: antes de mudar, guardamos uma cópia das fichas que vão mudar
+let cos_copiaDesfazer = [];
+function cos_comecarDesfazer() { cos_copiaDesfazer = []; }
+function cos_lembrar(tabela, linhas) {
+  cos_copiaDesfazer.push({ tabela, linhas: linhas.map(l => ({ ...l })) });
 }
-async function ini_entrar() {
-  const email = document.getElementById("ini_login_email").value.trim();
-  const senha = document.getElementById("ini_login_senha").value;
-  const botao = document.getElementById("ini_login_botao");
-  ini_estado.email = email;
-  botao.disabled = true; // evita o toque duplo
-  botao.textContent = "Entrando…";
-  const { error } = await ini_banco.auth.signInWithPassword({ email, password: senha });
-  if (error) {
-    ini_estado.mensagem = !navigator.onLine ? "Sem internet. Tente de novo quando a conexão voltar."
-      : /invalid/i.test(error.message) ? "E-mail ou senha incorretos."
-      : "Não consegui entrar. Tente de novo.";
-    ini_ir("login");
+// Registros de tempo novos não são apagados ao desfazer: ficam com 0 minutos
+// (o app não tem permissão de apagar, e 0 minutos não entra nas médias)
+function cos_lembrarAnular(registros) {
+  cos_copiaDesfazer.push({ anular: registros.map(r => ({ ...r })) });
+}
+function cos_desfazer() {
+  const copia = cos_copiaDesfazer;
+  cos_copiaDesfazer = [];
+  cos_esconderAviso();
+  if (!copia.length) return;
+  cos_acao(async () => {
+    for (const entrada of copia.slice().reverse()) {
+      if (entrada.anular) {
+        for (const r of entrada.anular) {
+          await cos_atualizar("cos_registros_tempo", [r.id], { fim: r.inicio, minutos: 0 });
+        }
+        continue;
+      }
+      for (const { id, user_id, criado_em, ...campos } of entrada.linhas) {
+        await cos_atualizar(entrada.tabela, [id], campos);
+      }
+    }
+    cos_desenhar();
+    cos_avisar("Desfeito");
+  });
+}
+
+// ----- Cronômetro -----
+function cos_ligarCronometro(pecaId) {
+  cos_acao(async () => { await cos_iniciarCronometro(pecaId); cos_desenhar(); });
+}
+async function cos_iniciarCronometro(pecaId) {
+  const peca = cos_peca(pecaId);
+  if (!peca || peca.proximo_passo === "pronto") return;
+  const ligado = cos_registroLigado();
+  if (ligado && ligado.peca_id === pecaId && ligado.etapa === peca.proximo_passo) return; // já está ligado nela
+  if (ligado) await cos_pararRegistro(ligado); // guarda o tempo da peça anterior
+  await cos_inserir("cos_registros_tempo", [{
+    peca_id: pecaId, etapa: peca.proximo_passo, inicio: new Date().toISOString(), origem: "cronometro"
+  }]);
+}
+// Para um registro: com "minutos" informado (cronômetro esquecido), o fim é calculado a partir do início
+async function cos_pararRegistro(registro, minutos = null) {
+  const m = minutos ?? cos_minutosDesde(registro.inicio);
+  const fim = minutos == null ? new Date().toISOString() : new Date(cos_ms(registro.inicio) + m * 60000).toISOString();
+  const [salvo] = await cos_atualizar("cos_registros_tempo", [registro.id], { fim, minutos: m });
+  return salvo;
+}
+function cos_pararCronometro() {
+  cos_acao(async () => {
+    const ligado = cos_registroLigado();
+    if (!ligado) return;
+    cos_comecarDesfazer();
+    cos_lembrar("cos_registros_tempo", [ligado]);
+    const salvo = await cos_pararRegistro(ligado);
+    cos_desenhar();
+    const quanto = salvo.minutos ? cos_textoMinutos(salvo.minutos) : "menos de 1 min (não conta)";
+    cos_avisar(`Parado · ${quanto} em ${cos_nomePeca(cos_peca(salvo.peca_id))}`, true);
+  });
+}
+// Cronômetro esquecido: você diz quanto trabalhou de verdade (0 = manter o tempo todo)
+function cos_ajustarEsquecido() {
+  const ligado = cos_registroLigado();
+  if (!ligado) return;
+  const decorrido = cos_minutosDesde(ligado.inicio);
+  cos_perguntarTempo({
+    titulo: `O cronômetro está ligado há ${cos_textoMinutos(decorrido)}. Quanto tempo você trabalhou de verdade em ${cos_nomePeca(cos_peca(ligado.peca_id))}?`,
+    opcoes: [15, 30, 60, 90, 120, 180],
+    textoPular: `Foi tudo isso (${cos_textoMinutos(decorrido)})`,
+    aoEscolher: minutos => cos_acao(async () => {
+      const salvo = await cos_pararRegistro(ligado, minutos || null);
+      cos_desenhar();
+      cos_avisar(`Guardado · ${cos_textoMinutos(salvo.minutos)}`);
+    })
+  });
+}
+function cos_irParaLigado() {
+  const ligado = cos_registroLigado();
+  if (!ligado) return;
+  const peca = cos_peca(ligado.peca_id);
+  cos_ir("projeto", cos_projetoDaPeca(peca).id, peca.id);
+}
+// Botão "Continuar": liga o cronômetro na próxima peça e abre o projeto
+function cos_continuar(projetoId, pecaId) {
+  cos_acao(async () => {
+    await cos_iniciarCronometro(pecaId);
+    cos_ir("projeto", projetoId, pecaId);
+  });
+}
+
+// Tempo informado pelos botões rápidos: divide o total entre as peças
+async function cos_registrarRapido(pecaIds, etapa, minutosTotal, lote = null) {
+  const fim = new Date();
+  const parte = Math.max(1, Math.round(minutosTotal / pecaIds.length));
+  const inicio = new Date(fim.getTime() - parte * 60000).toISOString();
+  return cos_inserir("cos_registros_tempo", pecaIds.map(id => ({
+    peca_id: id, etapa, inicio, fim: fim.toISOString(), minutos: parte, origem: "rapido", lote
+  })));
+}
+
+// ----- Avançar uma peça -----
+// Com o cronômetro ligado nesta peça: para e guarda o tempo.
+// Sem cronômetro: pergunta "quanto tempo levou?" (dá para pular).
+function cos_avancar(pecaId) {
+  const peca = cos_peca(pecaId);
+  const ligado = cos_registroLigado();
+  if (ligado && ligado.peca_id === pecaId && ligado.etapa === peca.proximo_passo) {
+    cos_fazerAvanco(pecaId, { registroLigado: ligado });
     return;
   }
-  ini_estado.mensagem = "";
-  ini_ir("inicio");
+  cos_perguntarTempo({
+    titulo: `Quanto tempo levou para ${cos_VERBO_ETAPA[peca.proximo_passo]} ${cos_nomePeca(peca)}?`,
+    aoEscolher: minutos => cos_fazerAvanco(pecaId, { minutos })
+  });
 }
-async function ini_sair() {
-  // "local" = sai só neste aparelho (os outros continuam conectados)
-  try { await ini_banco.auth.signOut({ scope: "local" }); } catch (e) { /* segue para a tela de entrar */ }
-  ini_ir("login");
+function cos_fazerAvanco(pecaId, { registroLigado = null, minutos = 0 }) {
+  cos_acao(async () => {
+    const peca = cos_peca(pecaId);
+    const projeto = cos_projetoDaPeca(peca);
+    cos_comecarDesfazer();
+    cos_lembrar("cos_pecas", [peca]);
+    cos_lembrar("cos_projetos", [projeto]);
+    let tempo = 0;
+    if (registroLigado) {
+      cos_lembrar("cos_registros_tempo", [registroLigado]);
+      tempo = (await cos_pararRegistro(registroLigado)).minutos;
+    } else if (minutos) {
+      cos_lembrarAnular(await cos_registrarRapido([pecaId], peca.proximo_passo, minutos));
+      tempo = minutos;
+    }
+    const proximo = cos_PASSOS[cos_PASSOS.indexOf(peca.proximo_passo) + 1];
+    const [nova] = await cos_atualizar("cos_pecas", [peca.id], { proximo_passo: proximo, atualizado_em: new Date().toISOString() });
+    const ficouPronto = await cos_conferirProjeto(projeto.id);
+    cos_desenhar();
+    const textoTempo = tempo ? ` · ${cos_textoMinutos(tempo)}` : "";
+    cos_avisar(ficouPronto ? `Projeto pronto! 🎉${textoTempo}` : `${cos_nomePeca(nova)}: ${cos_FEITO[nova.proximo_passo]}${textoTempo}`, true);
+  });
+}
+
+// ----- Cortar todos -----
+// O tempo do corte em lote é dividido igualmente entre as peças.
+function cos_cortarTodos(itemId) {
+  const pecas = cos_pecasDoItem(itemId).filter(p => p.proximo_passo === "cortar");
+  if (!pecas.length) return;
+  const ligado = cos_registroLigado();
+  if (ligado && ligado.etapa === "cortar" && pecas.some(p => p.id === ligado.peca_id)) {
+    cos_fazerCorteEmLote(itemId, { registroLigado: ligado });
+    return;
+  }
+  const tipo = cos_tipo(cos_item(itemId).tipo_id);
+  cos_perguntarTempo({
+    titulo: `Quanto tempo levou para cortar as ${pecas.length} peças de ${tipo.nome}, no total?`,
+    opcoes: [30, 60, 90, 120, 180, 240],
+    aoEscolher: minutos => cos_fazerCorteEmLote(itemId, { minutos })
+  });
+}
+function cos_fazerCorteEmLote(itemId, { registroLigado = null, minutos = 0 }) {
+  cos_acao(async () => {
+    const pecas = cos_pecasDoItem(itemId).filter(p => p.proximo_passo === "cortar");
+    if (!pecas.length) return;
+    cos_comecarDesfazer();
+    cos_lembrar("cos_pecas", pecas);
+    const lote = cos_novoLote();
+    let total = 0;
+    if (registroLigado) {
+      total = cos_minutosDesde(registroLigado.inicio);
+      const parte = Math.max(1, Math.round(total / pecas.length));
+      const agora = new Date().toISOString();
+      cos_lembrar("cos_registros_tempo", [registroLigado]);
+      await cos_atualizar("cos_registros_tempo", [registroLigado.id], { fim: agora, minutos: parte, lote });
+      const outras = pecas.filter(p => p.id !== registroLigado.peca_id);
+      if (outras.length) {
+        cos_lembrarAnular(await cos_inserir("cos_registros_tempo", outras.map(p => ({
+          peca_id: p.id, etapa: "cortar", inicio: registroLigado.inicio, fim: agora,
+          minutos: parte, origem: "cronometro", lote
+        }))));
+      }
+    } else if (minutos) {
+      total = minutos;
+      cos_lembrarAnular(await cos_registrarRapido(pecas.map(p => p.id), "cortar", minutos, lote));
+    }
+    await cos_atualizar("cos_pecas", pecas.map(p => p.id), { proximo_passo: "costurar", atualizado_em: new Date().toISOString() });
+    const tipo = cos_tipo(cos_item(itemId).tipo_id);
+    cos_desenhar();
+    cos_avisar(`${tipo.nome}: ${pecas.length} peças cortadas${total ? ` · ${cos_textoMinutos(total)}` : ""}`, true);
+  });
+}
+
+// ----- Pergunta "quanto tempo levou?" (folha que sobe de baixo) -----
+let cos_pergunta = null; // { titulo, opcoes, textoPular, aoEscolher }
+function cos_perguntarTempo(pergunta) { cos_pergunta = pergunta; cos_desenharPergunta(); }
+function cos_desenharPergunta() {
+  const lugar = document.getElementById("cos_pergunta");
+  if (!cos_pergunta) { lugar.classList.remove("cos_visivel"); lugar.innerHTML = ""; return; }
+  const opcoes = cos_pergunta.opcoes || [15, 30, 45, 60, 90, 120];
+  lugar.innerHTML = `
+    <div class="cos_folha" role="dialog">
+      <strong class="cos_folha_titulo">${cos_esc(cos_pergunta.titulo)}</strong>
+      <div class="cos_chips cos_chips_tempo">${opcoes.map(m =>
+        `<button class="cos_chip" onclick="cos_responderTempo(${m})">${cos_textoMinutos(m)}</button>`).join("")}</div>
+      <div class="cos_folha_botoes">
+        <button class="cos_botao cos_botao_contorno" onclick="cos_responderTempo(0)">${cos_esc(cos_pergunta.textoPular || "Pular (sem tempo)")}</button>
+        <button class="cos_botao cos_botao_contorno" onclick="cos_fecharPergunta()">Cancelar</button>
+      </div>
+    </div>`;
+  lugar.classList.add("cos_visivel");
+}
+function cos_responderTempo(minutos) {
+  const pergunta = cos_pergunta;
+  cos_fecharPergunta();
+  if (pergunta) pergunta.aoEscolher(minutos);
+}
+function cos_fecharPergunta() { cos_pergunta = null; cos_desenharPergunta(); }
+
+// Se todas as peças estão prontas, o projeto vira "pronto" sozinho
+async function cos_conferirProjeto(projetoId) {
+  const projeto = cos_projeto(projetoId);
+  const { prontas, total } = cos_progresso(projetoId);
+  if (projeto.situacao === "em_andamento" && total > 0 && prontas === total) {
+    await cos_atualizar("cos_projetos", [projetoId], { situacao: "pronto" });
+    return true;
+  }
+  if (projeto.situacao === "pronto" && prontas < total) {
+    await cos_atualizar("cos_projetos", [projetoId], { situacao: "em_andamento" });
+  }
+  return false;
+}
+
+// Ao entregar: se ainda falta receber, o app pergunta antes
+function cos_pedirEntrega(projetoId) {
+  const projeto = cos_projeto(projetoId);
+  if (cos_faltaReceber(projeto) > 0) { cos_estado.perguntaEntrega = true; cos_desenhar(); return; }
+  cos_marcarEntregue(projetoId, false);
+}
+
+function cos_marcarEntregue(projetoId, recebeuResto) {
+  cos_acao(async () => {
+    const projeto = cos_projeto(projetoId);
+    cos_comecarDesfazer();
+    cos_lembrar("cos_projetos", [projeto]);
+    const campos = { situacao: "entregue", entregue_em: cos_hojeSP() };
+    if (recebeuResto) campos.valor_recebido = projeto.valor_combinado;
+    await cos_atualizar("cos_projetos", [projetoId], campos);
+    cos_ir("inicio");
+    cos_avisar(`${projeto.cliente}: entregue`, true);
+  });
+}
+
+function cos_receberResto(projetoId) {
+  cos_acao(async () => {
+    const projeto = cos_projeto(projetoId);
+    const falta = cos_faltaReceber(projeto);
+    cos_comecarDesfazer();
+    cos_lembrar("cos_projetos", [projeto]);
+    await cos_atualizar("cos_projetos", [projetoId], { valor_recebido: projeto.valor_combinado });
+    cos_desenhar();
+    cos_avisar(`Recebido ${cos_real(falta)} · tudo pago`, true);
+  });
+}
+
+function cos_salvarValores(projetoId) {
+  const combinado = cos_lerValor(document.getElementById("cos_editar_valor").value);
+  const recebido = cos_lerValor(document.getElementById("cos_editar_recebido").value) || 0;
+  cos_acao(async () => {
+    cos_comecarDesfazer();
+    cos_lembrar("cos_projetos", [cos_projeto(projetoId)]);
+    await cos_atualizar("cos_projetos", [projetoId], { valor_combinado: combinado, valor_recebido: recebido });
+    cos_estado.editandoValor = false;
+    cos_desenhar();
+    cos_avisar("Valores salvos", true);
+  });
+}
+
+function cos_salvarObservacao(pecaId, texto) {
+  const peca = cos_peca(pecaId);
+  const novo = texto.trim();
+  if (novo === peca.observacao) { cos_desenhar(); return; }
+  cos_acao(async () => {
+    await cos_atualizar("cos_pecas", [pecaId], { observacao: novo });
+    cos_desenhar();
+  });
 }
 
 /* =========================================================
-   4. TEMA E INTERNET
+   5. NAVEGAÇÃO ENTRE TELAS
    ========================================================= */
-const ini_TEMAS = ["auto", "claro", "escuro"];
-const ini_NOME_TEMA = { auto: "🌓 Automático", claro: "☀️ Claro", escuro: "🌙 Escuro" };
-let ini_temaAtual = "auto";
-try { ini_temaAtual = localStorage.getItem("ini_tema") || "auto"; } catch (e) { /* sem memória */ }
-function ini_aplicarTema() {
-  document.documentElement.setAttribute("data-ini-tema", ini_temaAtual);
-  document.getElementById("ini_botao_tema").textContent = ini_NOME_TEMA[ini_temaAtual];
-}
-function ini_trocarTema() {
-  ini_temaAtual = ini_TEMAS[(ini_TEMAS.indexOf(ini_temaAtual) + 1) % ini_TEMAS.length];
-  try { localStorage.setItem("ini_tema", ini_temaAtual); } catch (e) { /* vale só agora */ }
-  ini_aplicarTema();
-}
-function ini_conferirInternet() {
-  document.getElementById("ini_offline").classList.toggle("ini_visivel", !navigator.onLine);
-}
-window.addEventListener("online", ini_conferirInternet);
-window.addEventListener("offline", ini_conferirInternet);
+const cos_estado = {
+  tela: "carregando", projetoId: null, destacarPeca: null, obsAberta: null,
+  editandoValor: false, perguntaEntrega: false, email: "", mensagem: ""
+};
 
-/* =========================================================
-   5. COMEÇAR
-   ========================================================= */
-async function ini_comecar() {
-  ini_aplicarTema();
-  ini_conferirInternet();
-  try {
-    ini_banco = window.supabase.createClient(ini_SUPABASE_URL, ini_SUPABASE_CHAVE);
-    // Se você sair por outro sistema, o painel também volta para "Entrar"
-    ini_banco.auth.onAuthStateChange(evento => {
-      if (evento === "SIGNED_OUT" && ini_estado.tela === "inicio") ini_ir("login");
-    });
-    // Já existe um login guardado neste navegador (feito aqui ou em outro sistema)?
-    const { data, error } = await ini_banco.auth.getSession();
-    if (error && !data.session && !navigator.onLine) throw error;
-    if (data.session) ini_estado.email = data.session.user.email || "";
-    ini_ir(data.session ? "inicio" : "login");
-  } catch (erro) {
-    console.error("[ini] começar:", erro);
-    ini_ir("erro");
+function cos_ir(tela, projetoId = null, destacarPeca = null) {
+  cos_estado.tela = tela;
+  cos_estado.projetoId = projetoId;
+  cos_estado.destacarPeca = destacarPeca;
+  cos_estado.obsAberta = null;
+  cos_estado.editandoValor = false;
+  cos_estado.perguntaEntrega = false;
+  if (tela === "novo") cos_rascunho = { itens: [], recebido: "nada" };
+  cos_desenhar();
+  if (!destacarPeca) window.scrollTo(0, 0);
+}
+
+const cos_TELAS_SEM_BARRA = ["login", "carregando", "erro"];
+
+function cos_desenhar() {
+  const telas = {
+    login: cos_telaLogin, carregando: cos_telaCarregando, erro: cos_telaErro,
+    inicio: cos_telaInicio, projeto: cos_telaProjeto, novo: cos_telaNovo, tipos: cos_telaTipos, medias: cos_telaMedias
+  };
+  document.body.classList.toggle("cos_sem_barra", cos_TELAS_SEM_BARRA.includes(cos_estado.tela));
+  document.getElementById("cos_tela").innerHTML = telas[cos_estado.tela]();
+  const ativa = cos_estado.tela === "projeto" ? "inicio" : cos_estado.tela;
+  cos_desenharCronometro();
+  ["inicio", "novo", "medias", "tipos"].forEach(t =>
+    document.getElementById("cos_nav_" + t).classList.toggle("cos_ativo", t === ativa));
+  if (cos_estado.tela === "novo") { cos_desenharItensNovo(); cos_desenharRecebidoNovo(); }
+  if (cos_estado.destacarPeca) {
+    const el = document.getElementById("cos_peca_" + cos_estado.destacarPeca);
+    if (el) { el.classList.add("cos_destaque"); el.scrollIntoView({ block: "center" }); }
+    cos_estado.destacarPeca = null;
   }
 }
-ini_comecar();
+
+// Barra do cronômetro: aparece em qualquer tela enquanto ele está ligado
+function cos_desenharCronometro() {
+  const barra = document.getElementById("cos_cronometro");
+  const ligado = cos_TELAS_SEM_BARRA.includes(cos_estado.tela) ? null : cos_registroLigado();
+  document.body.classList.toggle("cos_com_crono", !!ligado);
+  if (!ligado) { barra.innerHTML = ""; barra.dataset.esquecido = ""; return; }
+  const peca = cos_peca(ligado.peca_id);
+  const esquecido = cos_minutosDesde(ligado.inicio) >= cos_LIMITE_ESQUECIDO;
+  barra.dataset.esquecido = esquecido ? "sim" : "";
+  barra.classList.toggle("cos_crono_alerta", esquecido);
+  barra.innerHTML = `
+    <button class="cos_crono_info" onclick="cos_irParaLigado()">
+      <span class="cos_crono_relogio" id="cos_crono_relogio">⏱ ${cos_relogio(ligado.inicio)}</span>
+      <span class="cos_crono_peca">${peca ? cos_esc(cos_nomePeca(peca)) : ""} · ${cos_NOME_PASSO[ligado.etapa]}${esquecido ? " · esqueceu ligado?" : ""}</span>
+    </button>
+    ${esquecido
+      ? `<button class="cos_botao cos_botao_amarelo cos_botao_pequeno" onclick="cos_ajustarEsquecido()">Ajustar</button>`
+      : `<button class="cos_botao cos_botao_pequeno" onclick="cos_pararCronometro()">⏹ Parar</button>`}`;
+}
+// A cada segundo, só o relógio muda (a tela não é redesenhada)
+setInterval(() => {
+  const ligado = cos_registroLigado();
+  const relogio = document.getElementById("cos_crono_relogio");
+  if (!ligado || !relogio) return;
+  relogio.textContent = `⏱ ${cos_relogio(ligado.inicio)}`;
+  const barra = document.getElementById("cos_cronometro");
+  const esquecido = cos_minutosDesde(ligado.inicio) >= cos_LIMITE_ESQUECIDO;
+  if (esquecido !== (barra.dataset.esquecido === "sim")) cos_desenharCronometro();
+}, 1000);
+
+/* =========================================================
+   6. ENTRAR E SAIR
+   ========================================================= */
+function cos_telaLogin() {
+  return `
+    <section class="cos_login">
+      <img src="icone-192.png" alt="" class="cos_login_icone">
+      <h2>Entrar no Ateliê</h2>
+      <form class="cos_cartao" onsubmit="event.preventDefault(); cos_entrar()">
+        <label class="cos_campo"><span>E-mail</span>
+          <input class="cos_entrada" id="cos_login_email" type="email" autocomplete="username" required value="${cos_esc(cos_estado.email)}"></label>
+        <label class="cos_campo"><span>Senha</span>
+          <input class="cos_entrada" id="cos_login_senha" type="password" autocomplete="current-password" required></label>
+        <button class="cos_botao cos_botao_largo" id="cos_login_botao" type="submit">Entrar</button>
+        <p class="cos_login_erro" id="cos_login_erro">${cos_esc(cos_estado.mensagem)}</p>
+      </form>
+      <p class="cos_suave" style="text-align:center">É a mesma conta da Costura, do Planejador e do Estudo.</p>
+    </section>`;
+}
+
+async function cos_entrar() {
+  const email = document.getElementById("cos_login_email").value.trim();
+  const senha = document.getElementById("cos_login_senha").value;
+  const botao = document.getElementById("cos_login_botao");
+  cos_estado.email = email;
+  botao.disabled = true;
+  botao.textContent = "Entrando…";
+  const { error } = await cos_banco.auth.signInWithPassword({ email, password: senha });
+  if (error) {
+    console.error("[cos] login:", error);
+    cos_estado.mensagem = !navigator.onLine ? "Sem internet. Tente de novo quando a conexão voltar."
+      : /invalid/i.test(error.message) ? "E-mail ou senha incorretos."
+      : "Não consegui entrar. Tente de novo.";
+    cos_desenhar();
+    return;
+  }
+  cos_estado.mensagem = "";
+  await cos_iniciarSessao();
+}
+
+async function cos_sair() {
+  try { await cos_banco.auth.signOut(); } catch (e) { /* mesmo com erro, segue limpando */ }
+  // Joga fora o "crachá" guardado neste navegador (as chaves do Supabase começam com "sb-")
+  try { Object.keys(localStorage).filter(k => k.startsWith("sb-")).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sem memória */ }
+  Object.assign(cos_dados, { tipos: [], projetos: [], itens: [], pecas: [], registros: [] });
+  cos_pergunta = null; cos_desenharPergunta();
+  cos_ir("login");
+}
+
+// Depois de entrar: traz as fichas do armário e abre o Início
+async function cos_iniciarSessao() {
+  cos_ir("carregando");
+  try {
+    await cos_carregarTudo();
+    cos_ir("inicio");
+  } catch (erro) {
+    console.error("[cos] carregar:", erro);
+    // Crachá vencido ou de uma usuária que não existe mais: sai e pede para entrar de novo
+    const crachaVencido = erro && (erro.code === "23503" || /jwt|token|not found/i.test(erro.message || ""));
+    if (crachaVencido) {
+      cos_estado.mensagem = "Sua sessão venceu. Entre de novo.";
+      await cos_sair();
+      return;
+    }
+    cos_ir("erro");
+  }
+}
+
+function cos_telaCarregando() {
+  return `<div class="cos_vazio" style="padding-top:80px">Carregando…</div>`;
+}
+function cos_telaErro() {
+  const motivo = navigator.onLine ? "Não consegui buscar seus dados." : "Sem internet.";
+  return `<div class="cos_vazio" style="padding-top:60px">
+      <p><strong>${motivo}</strong></p>
+      <div style="display:grid; gap:10px; max-width:280px; margin:0 auto">
+        <button class="cos_botao" onclick="cos_comecar()">Tentar de novo</button>
+        <button class="cos_botao cos_botao_contorno" onclick="cos_sair()">Sair e entrar de novo</button>
+      </div>
+    </div>`;
+}
+
+/* =========================================================
+   7. TELAS
+   Cada função devolve o HTML de uma tela.
+   ========================================================= */
+function cos_etiquetaEnergia(energia) {
+  return `<span class="cos_etiqueta cos_energia_${energia}">${cos_NOME_ENERGIA[energia]}</span>`;
+}
+
+// ----- Início -----
+function cos_telaInicio() {
+  const ativos = cos_dados.projetos.filter(p => p.situacao === "em_andamento")
+    .sort((a, b) => (a.prazo || "9999").localeCompare(b.prazo || "9999"));
+  const prontos = cos_dados.projetos.filter(p => p.situacao === "pronto");
+  const entregues = cos_dados.projetos.filter(p => p.situacao === "entregue")
+    .sort((a, b) => (b.entregue_em || "").localeCompare(a.entregue_em || ""));
+
+  let html = cos_cartaoOndeParei(ativos);
+
+  html += `<div class="cos_titulo_secao">Em andamento (${ativos.length})</div>`;
+  html += ativos.length ? ativos.map(cos_cartaoProjeto).join("")
+    : `<div class="cos_cartao cos_vazio">Nenhuma encomenda em andamento.<br>Toque em <strong>Novo</strong> para começar.</div>`;
+
+  if (prontos.length) {
+    html += `<div class="cos_titulo_secao">Prontos para entregar (${prontos.length})</div>`;
+    html += prontos.map(cos_cartaoProjeto).join("");
+  }
+  if (entregues.length) {
+    html += `<details><summary class="cos_titulo_secao" style="cursor:pointer">Entregues (${entregues.length})</summary>`;
+    html += entregues.map(cos_cartaoProjeto).join("") + `</details>`;
+  }
+  return html;
+}
+
+function cos_cartaoOndeParei(ativos) {
+  const ligado = cos_registroLigado();
+  if (ligado && cos_peca(ligado.peca_id)) {
+    const peca = cos_peca(ligado.peca_id);
+    const projeto = cos_projetoDaPeca(peca);
+    return `
+    <section class="cos_onde_parei">
+      <div class="cos_rotulo">Trabalhando agora · cronômetro ligado</div>
+      <div class="cos_proximo">${cos_esc(cos_textoProximo(peca))}</div>
+      <div class="cos_projeto_nome">${cos_esc(projeto.cliente)} · ${cos_etiquetaEnergia(cos_energia(peca))}</div>
+      <button class="cos_botao cos_botao_amarelo cos_botao_largo" onclick="cos_irParaLigado()">Abrir a peça</button>
+    </section>`;
+  }
+  if (!ativos.length) return "";
+  const ultima = cos_ondeParei();
+  // O próximo passo vem do projeto onde você parou; se não houver, do mais urgente
+  let projeto = ultima ? cos_projetoDaPeca(ultima) : null;
+  if (!projeto || projeto.situacao !== "em_andamento") projeto = ativos[0];
+  const proxima = cos_proximaPeca(projeto.id);
+  if (!proxima) return "";
+  const ultimoTexto = ultima
+    ? `Você parou em: <strong>${cos_esc(cos_nomePeca(ultima))}</strong> · ${cos_FEITO[ultima.proximo_passo]} · ${cos_haQuanto(ultima.atualizado_em)}`
+    : "Você ainda não começou nenhuma peça.";
+  return `
+    <section class="cos_onde_parei">
+      <div class="cos_rotulo">Onde parei</div>
+      <div class="cos_ultimo">${ultimoTexto}</div>
+      <div class="cos_rotulo">Próximo passo</div>
+      <div class="cos_proximo">${cos_esc(cos_textoProximo(proxima))}</div>
+      <div class="cos_projeto_nome">${cos_esc(projeto.cliente)} · ${cos_etiquetaEnergia(cos_energia(proxima))}</div>
+      <div class="cos_ultimo" style="margin:-6px 0 12px; font-size:13px">O Continuar já liga o cronômetro.</div>
+      <button class="cos_botao cos_botao_amarelo cos_botao_largo" onclick="cos_continuar(${projeto.id}, ${proxima.id})">▶ Continuar</button>
+    </section>`;
+}
+
+function cos_cartaoProjeto(projeto) {
+  const { prontas, total } = cos_progresso(projeto.id);
+  const prazo = cos_textoPrazo(projeto.prazo);
+  const proxima = cos_proximaPeca(projeto.id);
+  let linha2;
+  if (projeto.situacao === "entregue") linha2 = `Entregue em ${cos_dataCurta(projeto.entregue_em)}`;
+  else if (projeto.situacao === "pronto") linha2 = "Tudo pronto · falta entregar";
+  else linha2 = proxima ? `Próximo: ${cos_esc(cos_textoProximo(proxima))}` : "";
+  const prazoHtml = projeto.situacao === "entregue" ? ""
+    : `<span class="${prazo.urgente ? "cos_urgente" : "cos_suave"}">${prazo.texto}</span>`;
+  const pct = total ? Math.round(prontas / total * 100) : 0;
+  return `
+    <button class="cos_cartao cos_cartao_clicavel" onclick="cos_ir('projeto', ${projeto.id})">
+      <div class="cos_linha_projeto"><strong>${cos_esc(projeto.cliente)}</strong>${prazoHtml}</div>
+      <div class="cos_suave">${cos_textoProntas(prontas, total)} · ${linha2}</div>
+      <div class="cos_barra_progresso ${prontas === total && total ? "cos_completo" : ""}"><div style="width:${pct}%"></div></div>
+    </button>`;
+}
+
+// ----- Projeto -----
+function cos_telaProjeto() {
+  const projeto = cos_projeto(cos_estado.projetoId);
+  if (!projeto) return `<div class="cos_vazio">Projeto não encontrado.</div>`;
+  const { prontas, total } = cos_progresso(projeto.id);
+  const prazo = cos_textoPrazo(projeto.prazo);
+  const proxima = cos_proximaPeca(projeto.id);
+  const nomesSituacao = { em_andamento: "Em andamento", pronto: "Pronto", entregue: "Entregue" };
+  const pct = total ? Math.round(prontas / total * 100) : 0;
+
+  let html = `<button class="cos_voltar" onclick="cos_ir('inicio')">← Início</button>
+    <section class="cos_cartao cos_cabecalho_projeto">
+      <div class="cos_linha_projeto"><h2>${cos_esc(projeto.cliente)}</h2>
+        <span class="cos_situacao cos_situacao_${projeto.situacao}">${nomesSituacao[projeto.situacao]}</span></div>
+      <div class="cos_suave">Prazo: ${projeto.prazo ? cos_dataCurta(projeto.prazo) + " · " : ""}<span class="${prazo.urgente && projeto.situacao !== "entregue" ? "cos_urgente" : ""}">${prazo.texto}</span></div>
+      ${projeto.observacoes ? `<div class="cos_suave">${cos_esc(projeto.observacoes)}</div>` : ""}
+      <div class="cos_suave" style="margin-top:8px">${cos_textoProntas(prontas, total)}${(() => {
+        const est = cos_textoEstimativa(cos_estimar(cos_pecasDoProjeto(projeto.id)
+          .filter(p => p.proximo_passo !== "pronto")
+          .map(p => ({ tipo_id: cos_item(p.item_id).tipo_id, desde: p.proximo_passo }))), " de trabalho");
+        return est ? ` · falta ${est}` : "";
+      })()}</div>
+      <div class="cos_barra_progresso ${prontas === total && total ? "cos_completo" : ""}"><div style="width:${pct}%"></div></div>
+      ${proxima ? `<div class="cos_proximo_box"><div class="cos_suave">Próximo passo</div>
+        <strong>${cos_esc(cos_textoProximo(proxima))}</strong> ${cos_etiquetaEnergia(cos_energia(proxima))}</div>` : ""}
+    </section>`;
+
+  html += cos_itensDoProjeto(projeto.id).map(cos_grupoItem).join("");
+  html += cos_quadroValor(projeto);
+
+  if (projeto.situacao === "pronto" && cos_estado.perguntaEntrega) {
+    html += `<section class="cos_cartao" style="margin-top:8px">
+      <strong>Ainda faltam ${cos_real(cos_faltaReceber(projeto))}. Recebeu na entrega?</strong>
+      <div style="display:grid; gap:8px; margin-top:10px">
+        <button class="cos_botao cos_botao_amarelo" onclick="cos_marcarEntregue(${projeto.id}, true)">Sim, recebi tudo e entreguei</button>
+        <button class="cos_botao cos_botao_contorno" onclick="cos_marcarEntregue(${projeto.id}, false)">Entreguei, mas ainda falta receber</button>
+      </div></section>`;
+  } else if (projeto.situacao === "pronto") {
+    html += `<button class="cos_botao cos_botao_amarelo cos_botao_largo" style="margin-top:8px" onclick="cos_pedirEntrega(${projeto.id})">✓ Marcar como entregue</button>`;
+  } else if (projeto.situacao === "entregue") {
+    html += `<p class="cos_suave" style="text-align:center">Entregue em ${cos_dataCurta(projeto.entregue_em)}</p>`;
+  }
+  return html;
+}
+
+// Quadro de valor: só aparece dentro do projeto
+function cos_quadroValor(projeto) {
+  if (cos_estado.editandoValor) {
+    return `<section class="cos_cartao">
+      <div class="cos_grupo_topo"><strong>Valor</strong></div>
+      <label class="cos_campo"><span>Valor combinado (R$)</span>
+        <input class="cos_entrada" id="cos_editar_valor" inputmode="decimal" value="${projeto.valor_combinado ?? ""}" placeholder="Ex.: 600"></label>
+      <label class="cos_campo"><span>Já recebido (R$)</span>
+        <input class="cos_entrada" id="cos_editar_recebido" inputmode="decimal" value="${Number(projeto.valor_recebido) || ""}" placeholder="0"></label>
+      <div style="display:flex; gap:8px">
+        <button class="cos_botao" style="flex:1" onclick="cos_salvarValores(${projeto.id})">Salvar</button>
+        <button class="cos_botao cos_botao_contorno" onclick="cos_estado.editandoValor=false; cos_desenhar()">Cancelar</button>
+      </div></section>`;
+  }
+  const editar = `<button class="cos_botao cos_botao_contorno cos_botao_pequeno" onclick="cos_estado.editandoValor=true; cos_desenhar()">Editar</button>`;
+  if (projeto.valor_combinado == null) {
+    return `<section class="cos_cartao"><div class="cos_grupo_topo"><div><strong>Valor</strong> <span class="cos_suave">· não informado</span></div>${editar}</div></section>`;
+  }
+  const falta = cos_faltaReceber(projeto);
+  return `<section class="cos_cartao">
+    <div class="cos_grupo_topo"><strong>Valor</strong>${editar}</div>
+    <div class="cos_valores">
+      <div><span class="cos_suave">Combinado</span><strong>${cos_real(projeto.valor_combinado)}</strong></div>
+      <div><span class="cos_suave">Recebido</span><strong>${cos_real(projeto.valor_recebido)}</strong></div>
+      <div><span class="cos_suave">Falta</span><strong class="${falta > 0 ? "" : "cos_pago"}">${falta > 0 ? cos_real(falta) : "pago ✓"}</strong></div>
+    </div>
+    ${falta > 0 ? `<button class="cos_botao cos_botao_contorno cos_botao_largo" style="margin-top:10px" onclick="cos_receberResto(${projeto.id})">Recebi o resto (${cos_real(falta)})</button>` : ""}
+  </section>`;
+}
+
+function cos_grupoItem(item) {
+  const tipo = cos_tipo(item.tipo_id);
+  const pecas = cos_pecasDoItem(item.id);
+  const prontas = pecas.filter(p => p.proximo_passo === "pronto").length;
+  const paraCortar = pecas.filter(p => p.proximo_passo === "cortar").length;
+  const botaoCortar = paraCortar > 1
+    ? `<button class="cos_botao cos_botao_contorno cos_botao_pequeno" onclick="cos_cortarTodos(${item.id})">✂ Cortar todos (${paraCortar})</button>` : "";
+  return `
+    <section class="cos_cartao">
+      <div class="cos_grupo_topo">
+        <div><strong>${cos_esc(tipo.nome)}</strong> <span class="cos_suave">· ${prontas} de ${pecas.length} ${pecas.length === 1 ? "pronta" : "prontas"}</span></div>
+        ${botaoCortar}
+      </div>
+      ${item.observacao ? `<div class="cos_suave">${cos_esc(item.observacao)}</div>` : ""}
+      ${pecas.map(cos_linhaPeca).join("")}
+    </section>`;
+}
+
+function cos_linhaPeca(peca) {
+  const etapa = cos_PASSOS.indexOf(peca.proximo_passo); // 0 a 3 = quantas etapas já foram feitas
+  const bolinhas = [0, 1, 2].map(i => `<span class="cos_bolinha ${i < etapa ? "cos_feita" : ""}"></span>`).join("");
+  const acao = peca.proximo_passo === "pronto"
+    ? `<span class="cos_pronto_ok">✓ Pronta</span>`
+    : `<button class="cos_botao cos_botao_pequeno" onclick="cos_avancar(${peca.id})">${cos_BOTAO_PASSO[peca.proximo_passo]} →</button>`;
+  const obsAberta = cos_estado.obsAberta === peca.id;
+  const ligado = cos_registroLigado();
+  const ligadaAqui = ligado && ligado.peca_id === peca.id && ligado.etapa === peca.proximo_passo;
+  const botaoCrono = peca.proximo_passo === "pronto" ? ""
+    : ligadaAqui
+      ? `<button class="cos_crono_botao cos_crono_botao_ligado" title="Parar cronômetro" onclick="cos_pararCronometro()">⏹</button>`
+      : `<button class="cos_crono_botao" title="Ligar cronômetro" onclick="cos_ligarCronometro(${peca.id})">▶</button>`;
+  return `
+    <div class="cos_peca ${ligadaAqui ? "cos_peca_ligada" : ""}" id="cos_peca_${peca.id}">
+      <div class="cos_peca_info">
+        <div class="cos_peca_nome">${cos_esc(cos_nomePeca(peca))}</div>
+        <div class="cos_bolinhas" title="cortar · costurar · acabamento">${bolinhas}</div>
+        ${peca.observacao && !obsAberta ? `<div class="cos_obs_texto">📝 ${cos_esc(peca.observacao)}</div>` : ""}
+        ${obsAberta ? `<input class="cos_entrada cos_obs_campo" id="cos_obs_${peca.id}" value="${cos_esc(peca.observacao)}"
+            placeholder="Ex.: falta o nome" onkeydown="if(event.key==='Enter')this.blur()"
+            onblur="cos_estado.obsAberta=null; cos_salvarObservacao(${peca.id}, this.value)">` : ""}
+      </div>
+      <button class="cos_obs_botao" title="Observação" onclick="cos_abrirObs(${peca.id})">📝</button>
+      ${botaoCrono}
+      ${acao}
+    </div>`;
+}
+
+function cos_abrirObs(pecaId) {
+  cos_estado.obsAberta = pecaId;
+  cos_desenhar();
+  const campo = document.getElementById("cos_obs_" + pecaId);
+  if (campo) campo.focus();
+}
+
+// ----- Novo projeto -----
+let cos_rascunho = { itens: [], recebido: "nada" };
+
+function cos_telaNovo() {
+  const tipos = cos_dados.tipos.filter(t => t.ativo);
+  return `
+    <h2 style="margin:4px 0 16px">Novo projeto</h2>
+    <section class="cos_cartao">
+      <label class="cos_campo"><span>Cliente <span class="cos_suave">(também é o nome do projeto)</span></span>
+        <input class="cos_entrada" id="cos_novo_cliente" placeholder="Ex.: Samuel"></label>
+      <label class="cos_campo"><span>Prazo de entrega</span><input class="cos_entrada" id="cos_novo_prazo" type="date"></label>
+    </section>
+    <div class="cos_titulo_secao">Peças · toque para adicionar</div>
+    <section class="cos_cartao">
+      <div class="cos_chips">${tipos.map(t => `<button class="cos_chip" onclick="cos_adicionarTipoNovo(${t.id})">+ ${cos_esc(t.nome)}</button>`).join("")}</div>
+      <div id="cos_novo_itens" style="margin-top:12px"></div>
+    </section>
+    <div class="cos_titulo_secao">Valor</div>
+    <section class="cos_cartao">
+      <label class="cos_campo"><span>Valor combinado (R$) <span class="cos_suave">(pode deixar vazio)</span></span>
+        <input class="cos_entrada" id="cos_novo_valor" inputmode="decimal" placeholder="Ex.: 600" oninput="cos_desenharRecebidoNovo()"></label>
+      <div class="cos_campo"><span>Já recebi</span><div id="cos_novo_recebido"></div></div>
+    </section>
+    <button class="cos_botao cos_botao_largo" style="margin-top:8px" onclick="cos_salvarNovo()">Criar projeto</button>`;
+}
+
+// Só a lista de peças é redesenhada, para não apagar o que você já digitou
+function cos_desenharItensNovo() {
+  const lugar = document.getElementById("cos_novo_itens");
+  if (!lugar) return;
+  if (!cos_rascunho.itens.length) { lugar.innerHTML = `<div class="cos_suave">Nenhuma peça ainda.</div>`; return; }
+  const est = cos_textoEstimativa(cos_estimar(cos_rascunho.itens.flatMap(it =>
+    Array.from({ length: it.quantidade }, () => ({ tipo_id: it.tipo_id, desde: "cortar" })))));
+  lugar.innerHTML = cos_rascunho.itens.map((it, i) => `
+    <div class="cos_linha_item">
+      <span class="cos_nome_item">${cos_esc(cos_tipo(it.tipo_id).nome)}</span>
+      <div class="cos_contador">
+        <button onclick="cos_mudarQtdNovo(${i}, -1)" aria-label="menos">−</button>
+        <output>${it.quantidade}</output>
+        <button onclick="cos_mudarQtdNovo(${i}, 1)" aria-label="mais">+</button>
+      </div>
+      <button class="cos_remover" onclick="cos_removerNovo(${i})" aria-label="remover">✕</button>
+    </div>`).join("") + (est
+      ? `<div class="cos_estimativa">⏱ Tempo de trabalho estimado: <strong>${est}</strong></div>`
+      : `<div class="cos_suave" style="margin-top:8px">O tempo estimado aparece aqui quando houver médias registradas.</div>`);
+}
+function cos_adicionarTipoNovo(tipoId) {
+  const existente = cos_rascunho.itens.find(it => it.tipo_id === tipoId);
+  if (existente) existente.quantidade += 1;
+  else cos_rascunho.itens.push({ tipo_id: tipoId, quantidade: 1 });
+  cos_desenharItensNovo();
+}
+function cos_mudarQtdNovo(i, mudanca) {
+  cos_rascunho.itens[i].quantidade = Math.max(1, cos_rascunho.itens[i].quantidade + mudanca);
+  cos_desenharItensNovo();
+}
+function cos_removerNovo(i) { cos_rascunho.itens.splice(i, 1); cos_desenharItensNovo(); }
+
+// "Já recebi": Nada · Metade · Outro valor (o "Outro" abre um campo)
+function cos_desenharRecebidoNovo() {
+  const lugar = document.getElementById("cos_novo_recebido");
+  if (!lugar) return;
+  const valor = cos_lerValor(document.getElementById("cos_novo_valor").value);
+  const escolha = cos_rascunho.recebido;
+  const chip = (id, texto) => `<button class="cos_chip ${escolha === id ? "cos_escolhido" : ""}" onclick="cos_escolherRecebidoNovo('${id}')">${texto}</button>`;
+  const campoOutro = document.getElementById("cos_novo_outro");
+  const outroDigitado = campoOutro ? campoOutro.value : "";
+  lugar.innerHTML = `<div class="cos_chips">${chip("nada", "Nada")}${chip("metade", valor ? `Metade (${cos_real(valor / 2)})` : "Metade")}${chip("outro", "Outro valor")}</div>
+    ${escolha === "outro" ? `<input class="cos_entrada" style="margin-top:8px" id="cos_novo_outro" inputmode="decimal" placeholder="Quanto já recebeu (R$)" value="${cos_esc(outroDigitado)}">` : ""}`;
+}
+function cos_escolherRecebidoNovo(escolha) {
+  cos_rascunho.recebido = escolha;
+  cos_desenharRecebidoNovo();
+  if (escolha === "outro") document.getElementById("cos_novo_outro").focus();
+}
+
+function cos_salvarNovo() {
+  const valor = id => document.getElementById(id).value.trim();
+  const cliente = valor("cos_novo_cliente");
+  if (!cliente) { cos_avisar("Escreva o nome da cliente"); return; }
+  if (!cos_rascunho.itens.length) { cos_avisar("Adicione pelo menos uma peça"); return; }
+  const combinado = cos_lerValor(valor("cos_novo_valor"));
+  let recebido = 0;
+  if (cos_rascunho.recebido === "metade" && combinado) recebido = Math.round(combinado * 50) / 100;
+  if (cos_rascunho.recebido === "outro") recebido = cos_lerValor(valor("cos_novo_outro")) || 0;
+  const prazo = valor("cos_novo_prazo") || null;
+  const linhasRascunho = cos_rascunho.itens.map(it => ({ ...it }));
+
+  cos_acao(async () => {
+    // 1) a ficha do projeto
+    const [projeto] = await cos_inserir("cos_projetos", [{ cliente, prazo, valor_combinado: combinado, valor_recebido: recebido }]);
+    // 2) as linhas da encomenda ("3 calçolus"), apontando para o projeto
+    const itens = await cos_inserir("cos_itens", linhasRascunho.map((it, i) => ({
+      projeto_id: projeto.id, tipo_id: it.tipo_id, quantidade: it.quantidade, ordem: i + 1
+    })));
+    // 3) uma ficha para cada peça física (Calçolu 1, 2, 3), apontando para a linha
+    const pecas = itens.flatMap(item =>
+      Array.from({ length: item.quantidade }, (_, k) => ({ item_id: item.id, numero: k + 1 })));
+    await cos_inserir("cos_pecas", pecas);
+    cos_ir("projeto", projeto.id);
+    cos_avisar(`Projeto ${cliente} criado`);
+  });
+}
+
+// ----- Médias -----
+function cos_telaMedias() {
+  const medias = cos_medias();
+  const tipos = cos_dados.tipos.filter(t => medias[t.id]);
+  const totalGeral = cos_dados.registros.filter(r => r.fim && r.minutos > 0).reduce((s, r) => s + r.minutos, 0);
+  let html = `<h2 style="margin:4px 0 6px">Médias de tempo</h2>
+    <p class="cos_suave" style="margin:0 0 14px">Quanto cada peça leva, em média, em cada etapa. Use para dar prazos realistas.</p>`;
+  if (!tipos.length) {
+    return html + `<div class="cos_cartao cos_vazio">Ainda não há tempos registrados.<br>
+      Use o <strong>▶</strong> nas peças ou responda <strong>"quanto tempo levou?"</strong> ao avançar.</div>`;
+  }
+  html += tipos.map(tipo => {
+    const m = medias[tipo.id];
+    const est = cos_estimar([{ tipo_id: tipo.id, desde: "cortar" }], medias);
+    const linhas = cos_ETAPAS.map(etapa => `
+      <div class="cos_media_linha">
+        <span>${cos_NOME_PASSO[etapa]} ${cos_etiquetaEnergia(tipo["energia_" + etapa] || cos_ENERGIA_PADRAO[etapa])}</span>
+        <span>${m[etapa] ? `<strong>${cos_textoMinutos(m[etapa].media)}</strong> <span class="cos_suave">(${m[etapa].pecas} ${m[etapa].pecas === 1 ? "peça" : "peças"})</span>` : `<span class="cos_suave">sem dados</span>`}</span>
+      </div>`).join("");
+    return `<section class="cos_cartao">
+      <div class="cos_linha_projeto"><strong>${cos_esc(tipo.nome)}</strong>
+        <span class="cos_suave">${est.completo ? "uma peça: " : "até agora: "}<strong>${cos_textoMinutos(est.total)}</strong></span></div>
+      ${linhas}
+    </section>`;
+  }).join("");
+  html += `<p class="cos_suave" style="text-align:center">Tempo registrado no total: ${cos_textoMinutos(totalGeral)}</p>`;
+  return html;
+}
+
+// ----- Tipos de peça -----
+function cos_telaTipos() {
+  const opcoes = (passo, atual) =>
+    [["", "padrão"], ["leve", "leve"], ["media", "média"], ["pesada", "pesada"]]
+      .map(([v, t]) => `<option value="${v}" ${v === (atual || "") ? "selected" : ""}>${t}</option>`).join("");
+  const linhas = cos_dados.tipos.map(t => `
+    <div class="cos_tipo_linha ${t.ativo ? "" : "cos_inativo"}">
+      <div class="cos_linha_projeto"><strong>${cos_esc(t.nome)}</strong>
+        <button class="cos_botao cos_botao_contorno cos_botao_pequeno" onclick="cos_alternarTipo(${t.id})">${t.ativo ? "Esconder" : "Mostrar"}</button></div>
+      <div class="cos_tipo_energias">
+        ${["cortar", "costurar", "acabamento"].map(p => `
+          <label>${cos_NOME_PASSO[p]}<select onchange="cos_mudarEnergia(${t.id}, '${p}', this.value)">${opcoes(p, t["energia_" + p])}</select></label>`).join("")}
+      </div>
+    </div>`).join("");
+  return `
+    <h2 style="margin:4px 0 6px">Tipos de peça</h2>
+    <p class="cos_suave" style="margin:0 0 14px">Energia de cada etapa. "Padrão" usa: cortar = pesada, costurar = média, acabamento = leve.</p>
+    <section class="cos_cartao">${linhas}</section>
+    <div class="cos_titulo_secao">Novo tipo</div>
+    <section class="cos_cartao" style="display:flex; gap:8px">
+      <input class="cos_entrada" id="cos_tipo_nome" placeholder="Ex.: Saia" onkeydown="if(event.key==='Enter')cos_adicionarTipo()">
+      <button class="cos_botao" onclick="cos_adicionarTipo()">Adicionar</button>
+    </section>
+    <div class="cos_titulo_secao">Conta</div>
+    <section class="cos_cartao">
+      <div class="cos_suave" style="margin-bottom:10px">Entrou como ${cos_esc(cos_estado.email)}</div>
+      <button class="cos_botao cos_botao_contorno cos_botao_largo" onclick="cos_sair()">Sair da conta</button>
+    </section>`;
+}
+function cos_mudarEnergia(tipoId, passo, valor) {
+  cos_acao(async () => {
+    await cos_atualizar("cos_tipos_peca", [tipoId], { ["energia_" + passo]: valor || null });
+    cos_avisar("Energia atualizada");
+  });
+}
+function cos_alternarTipo(tipoId) {
+  cos_acao(async () => {
+    await cos_atualizar("cos_tipos_peca", [tipoId], { ativo: !cos_tipo(tipoId).ativo });
+    cos_desenhar();
+  });
+}
+function cos_adicionarTipo() {
+  const nome = document.getElementById("cos_tipo_nome").value.trim();
+  if (!nome) return;
+  if (cos_dados.tipos.some(t => t.nome.toLowerCase() === nome.toLowerCase())) { cos_avisar("Esse tipo já existe"); return; }
+  cos_acao(async () => {
+    await cos_inserir("cos_tipos_peca", [{ nome }]);
+    cos_desenhar();
+    cos_avisar(`${nome} adicionado`);
+  });
+}
+
+/* =========================================================
+   8. AVISO RÁPIDO (com botão Desfazer)
+   ========================================================= */
+let cos_timerAviso = null;
+function cos_avisar(texto, podeDesfazer = false) {
+  document.getElementById("cos_aviso_texto").textContent = texto;
+  const botao = document.getElementById("cos_aviso_desfazer");
+  botao.style.display = podeDesfazer ? "" : "none";
+  botao.onclick = cos_desfazer;
+  document.getElementById("cos_aviso").classList.add("cos_visivel");
+  clearTimeout(cos_timerAviso);
+  cos_timerAviso = setTimeout(cos_esconderAviso, podeDesfazer ? 5000 : 2500);
+}
+function cos_esconderAviso() { document.getElementById("cos_aviso").classList.remove("cos_visivel"); }
+
+/* =========================================================
+   9. TEMA CLARO / ESCURO
+   "auto" segue o celular. A escolha fica guardada neste aparelho.
+   ========================================================= */
+const cos_TEMAS = ["auto", "claro", "escuro"];
+const cos_NOME_TEMA = { auto: "🌓 Automático", claro: "☀️ Claro", escuro: "🌙 Escuro" };
+function cos_lerTema() { try { return localStorage.getItem("cos_tema") || "auto"; } catch (e) { return "auto"; } }
+function cos_aplicarTema(tema) {
+  if (tema === "auto") document.documentElement.removeAttribute("data-cos-tema");
+  else document.documentElement.setAttribute("data-cos-tema", tema);
+  document.getElementById("cos_botao_tema").textContent = cos_NOME_TEMA[tema];
+}
+let cos_temaAtual = cos_lerTema();
+function cos_trocarTema() {
+  cos_temaAtual = cos_TEMAS[(cos_TEMAS.indexOf(cos_temaAtual) + 1) % cos_TEMAS.length];
+  try { localStorage.setItem("cos_tema", cos_temaAtual); } catch (e) { /* sem memória: vale só agora */ }
+  cos_aplicarTema(cos_temaAtual);
+}
+
+/* =========================================================
+   10. INTERNET E ATUALIZAÇÃO
+   ========================================================= */
+function cos_conferirInternet() {
+  document.getElementById("cos_offline").classList.toggle("cos_visivel", !navigator.onLine);
+}
+window.addEventListener("online", cos_conferirInternet);
+window.addEventListener("offline", cos_conferirInternet);
+
+// Quando você volta para o app (ex.: mexeu no computador e abriu o celular),
+// ele busca as novidades — menos se você estiver no meio de um formulário.
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || cos_ocupado) return;
+  if (["login", "carregando", "erro", "novo"].includes(cos_estado.tela)) return;
+  if (cos_estado.obsAberta || cos_estado.editandoValor) return;
+  try { await cos_carregarTudo(); cos_desenhar(); } catch (e) { /* tenta na próxima vez */ }
+});
+
+/* =========================================================
+   11. COMEÇAR
+   ========================================================= */
+async function cos_comecar() {
+  cos_aplicarTema(cos_temaAtual);
+  cos_conferirInternet();
+  if (!window.supabase) { cos_ir("erro"); return; } // a biblioteca do Supabase não carregou (sem internet)
+  if (!cos_banco) {
+    cos_banco = window.supabase.createClient(cos_SUPABASE_URL, cos_SUPABASE_CHAVE);
+    // Se a sessão acabar (ex.: você saiu em outro aparelho), volta para a tela de Entrar
+    cos_banco.auth.onAuthStateChange((evento) => {
+      if (evento === "SIGNED_OUT" && cos_estado.tela !== "login") cos_ir("login");
+    });
+  }
+  const { data } = await cos_banco.auth.getSession();
+  if (data.session) {
+    cos_estado.email = data.session.user.email || "";
+    await cos_iniciarSessao();
+  } else {
+    cos_ir("login");
+  }
+}
+cos_comecar();
 </script>
 </body>
 </html>
